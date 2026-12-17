@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bonnetjes scannen</title>
+<meta name="claude:search" content="Een bonnetjes-app voor de telefoon: scan kassabonnen met de camera, de randen worden automatisch gevonden en de bon wordt een witte scan. Datum, bedrag en betaalwijze worden automatisch gelezen, elke bon krijgt een eigen bonnummer en wordt als PDF naar de boekhouding gestuurd. Met lijsten van concepten en verstuurde items, een knop met camera, galerij en PDF, en instellingen voor medewerkers, omschrijvingen en het e-mailadres van de boekhouding, zoals een declaratie- of documentscanner-app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#1d2125,#eceff2);--mut:light-dark(#7a8188,#99a1a9);--line:light-dark(#e3e6e9,#2a2f35);--soft:light-dark(#f3f5f7,#1b1f24);--blue:light-dark(#2f74c0,#5b9be0);--blue-ink:#fff;--tag:light-dark(#2f74c0,#3a7cc6);--green:#3a9b4f;--red:#d9534f;--amber:#e39b1b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 "Fira Sans",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.view{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+.top{flex:none;display:grid;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;height:56px;margin-top:env(safe-area-inset-top);border-bottom:1px solid var(--line)}
+.top h1{margin:0;font-size:19px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:48px;height:48px;border:0;background:none;display:grid;place-items:center;color:var(--blue);justify-self:center}
+.ib svg{width:26px;height:26px}
+</style>
+</head>
+<body>
+
+<style>
+.tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.tabs button{height:52px;border:0;background:none;font-size:16px;letter-spacing:.02em;color:var(--mut);border-bottom:3px solid transparent;text-transform:uppercase}
+.tabs button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}
+.list{flex:1;overflow-y:auto;padding:0 16px 96px;-webkit-overflow-scrolling:touch}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:14px 0;border-bottom:1px solid var(--line);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0}
+.item .t{display:flex;gap:8px;align-items:center;font-size:18px;font-weight:600;overflow:hidden}
+.item .t span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{flex:none;background:var(--tag);color:#fff;font-size:12px;font-weight:600;border-radius:99px;padding:2px 10px}
+.gray{background:var(--soft);color:var(--ink);font-size:13px;font-weight:600;border-radius:99px;padding:3px 10px;justify-self:start}
+.amt{font-size:18px;font-weight:500;text-align:right;white-space:nowrap}
+.sub{color:var(--mut);font-size:14px}
+.badge{justify-self:end;border:1.5px solid var(--line);border-radius:4px;padding:3px 8px;font-size:13px;font-weight:600;color:var(--mut);display:flex;align-items:center;gap:6px;text-transform:uppercase}
+.badge::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--c,#999)}
+.empty{height:100%;display:grid;place-content:center;justify-items:center;gap:8px;color:var(--mut);text-align:center;padding-bottom:40px}
+.empty svg{width:200px}
+.fab{position:absolute;right:20px;bottom:calc(84px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;border:0;background:var(--blue);color:#fff;box-shadow:0 6px 16px #0004;display:grid;place-items:center}
+.fab svg{width:30px;height:30px}
+.bnav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.bnav button{height:64px;border:0;background:none;display:grid;justify-items:center;align-content:center;gap:2px;font-size:14px;color:var(--mut)}
+.bnav button[aria-current=page]{color:var(--blue)}
+.bnav svg{width:26px;height:26px}
+</style>
+<section class="view" id="vDocs">
+  <div class="top"><span></span><h1 id="adminName">Dierenarts aan de Vliet</h1><button class="ib" id="meBtn" type="button" aria-label="Instellingen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3" width="14" height="18"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M10 21v-4h4v4"/></svg></button></div>
+  <div class="tabs" role="tablist"><button type="button" role="tab" id="tabC" aria-selected="true">Concepten</button><button type="button" role="tab" id="tabV" aria-selected="false">Verstuurde items</button></div>
+  <div class="list" id="list"></div>
+  <button class="fab" id="fab" type="button" aria-label="Nieuwe bon"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="M12 4v16M4 12h16"/></svg></button>
+</section>
+
+<style>
+.rows{flex:1;overflow-y:auto;padding:0 0 96px}
+.rows h2{margin:0;padding:18px 16px 6px;font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 16px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.row b{font-weight:500;flex:1}
+.row span{color:var(--mut);font-size:15px;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row::after{content:"›";color:var(--mut);font-size:22px}
+.row:disabled{color:inherit}.row:disabled::after{content:""}
+.pane{flex:1;overflow-y:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.pane p{margin:0;color:var(--mut);font-size:15px}
+.ed{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.ed li{display:flex;align-items:center;gap:6px;min-height:52px;border-bottom:1px solid var(--line)}
+.ed li span{flex:1;overflow:hidden;text-overflow:ellipsis}
+.sm{width:44px;height:44px;border:0;background:none;color:var(--mut);font-size:18px}
+.add{display:flex;gap:8px}.add .inp{flex:1;width:auto}.add .btn{flex:none;padding:0 14px}
+.inp{width:100%;min-height:48px;padding:0 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px}
+.btn{min-height:48px;padding:0 18px;border-radius:6px;border:1.5px solid var(--blue);background:var(--bg);color:var(--blue);font-weight:600;white-space:nowrap}
+.btn.pri{background:var(--blue);color:#fff}
+.btn:disabled{opacity:.4}
+pre{margin:0;white-space:pre-wrap;font-size:13px;background:var(--soft);border-radius:6px;padding:12px;overflow:auto;flex:1}
+</style>
+<section class="view" id="vSet" hidden>
+  <div class="top"><span></span><h1>Instellingen</h1><span></span></div>
+  <div class="rows">
+    <h2>Op dit toestel</h2>
+    <button class="row" type="button" data-open="me" id="meRow"><b>Mijn naam</b><span id="sMe">Kies…</span></button>
+    <button class="row" type="button" data-open="code" id="codeRow" hidden><b>Toegangscode</b><span id="sCode">Niet ingesteld</span></button>
+    <h2 data-beheer>Beheer</h2>
+    <button class="row" type="button" data-open="medewerkers"><b>Medewerkers</b><span id="sMw"></span></button>
+    <button class="row" type="button" data-open="omschrijvingen" data-beheer><b>Omschrijvingen</b><span id="sOm"></span></button>
+    <button class="row" type="button" data-open="basecone" data-beheer><b>Basecone e-mailadres</b><span id="sBc">Niet ingesteld</span></button>
+    <button class="row" type="button" data-open="admin" data-beheer><b>Naam administratie</b><span id="sAd"></span></button>
+    <h2 id="devHead">Ontwikkeling</h2>
+    <button class="row" type="button" data-open="prompt" id="promptRow"><b>Bouwopdracht HR-portal</b><span>Claude Code</span></button>
+    <button class="row" type="button" data-open="help"><b>Tips voor scherpe scans</b><span></span></button>
+    <a class="row" id="portalRow" hidden style="color:inherit;text-decoration:none"><b>Terug naar HR-portal</b><span></span></a>
+  </div>
+</section>
+
+<section class="view" id="vSub" hidden>
+  <div class="top"><button class="ib" type="button" id="subBack" aria-label="Terug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="subTitle"></h1><span></span></div>
+  <div class="pane" id="subPane"></div>
+</section>
+
+<nav class="bnav" id="bnav">
+  <button type="button" id="navDocs" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h8l3 3v10H4z"/><path d="M9 7V4h7l4 4v10h-5"/><path d="M16 4v4h4"/></svg>Documenten</button>
+  <button type="button" id="navSet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2.5l1.6 2.3 2.7-.7.7 2.7 2.6 1-.8 2.6 1.7 2.1-1.9 1.9.4 2.8-2.7.5-1 2.6-2.6-.9L12 21.5l-1.7-2.1-2.6.9-1-2.6-2.7-.5.4-2.8L2.5 12l1.7-2.1-.8-2.6 2.6-1 .7-2.7 2.7.7z"/></svg>Instellingen</button>
+</nav>
+
+<style>
+.dk{background:#000;color:#fff}
+.dk .top{border-color:#222;background:#000}
+.dk .ib{color:#fff}
+.stage{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#cc{display:block;touch-action:none}
+#lp{position:absolute;top:12px;left:12px;width:120px;height:120px;border-radius:50%;border:3px solid var(--blue);pointer-events:none;background:#000}
+#ec{display:block;max-width:calc(100% - 24px);max-height:calc(100% - 24px);background:#fff}
+.dbar{flex:none;display:flex;gap:10px;justify-content:space-between;align-items:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#000}
+.dbar .btn{border-color:#fff;background:#000;color:#fff}
+.dbar .btn.pri{background:var(--blue);border-color:var(--blue)}
+.chips{flex:none;display:flex;gap:8px;overflow-x:auto;padding:10px 16px 0;background:#000}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid #555;background:#000;color:#fff;font-size:15px}
+.chip[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+#vid,#ov{position:absolute;inset:0;width:100%;height:100%}
+#vid{object-fit:contain}
+#camHint{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#000a;border-radius:99px;padding:6px 14px;font-size:15px;white-space:nowrap}
+.tog{opacity:.55}.tog[aria-pressed=true]{opacity:1;color:#ffd43b}
+#shutter{width:78px;height:78px;border-radius:50%;border:4px solid #fff;background:#000;padding:4px;margin:0 auto;display:block}
+#shutter::after{content:"";display:block;width:100%;height:100%;border-radius:50%;background:#fff}
+.camBar{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center}
+.camBar .btn{min-height:44px;padding:0 12px;font-size:15px}
+#longBtn{justify-self:start}#longBtn[aria-pressed=true]{background:#fff;color:#000}
+#longDone{justify-self:end}
+#strips{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column;gap:3px;padding:4px;background:#000a;border-radius:6px;pointer-events:none}
+#strips img{display:block;width:46px;max-height:60px;object-fit:cover;object-position:top;background:#fff}
+#strips b{font-size:12px;text-align:center}
+#vEdit .stage.tall{display:block;overflow-y:auto;touch-action:pan-y;padding:12px 0;-webkit-overflow-scrolling:touch}
+#vEdit .stage.tall #ec{max-height:none;max-width:none;width:min(calc(100% - 24px),420px);height:auto;margin:0 auto}
+#ov.flash{animation:flash .35s ease-out}
+@keyframes flash{from{background:#fff8}}
+</style>
+<section class="view dk" id="vCam" hidden>
+  <div class="top"><button class="ib" type="button" id="camClose" aria-label="Sluiten"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span></span>
+    <div style="display:flex;justify-self:end"><button class="ib tog" type="button" id="autoBtn" aria-pressed="true" aria-label="Automatisch vastleggen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><text x="12" y="15" font-size="6.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="sans-serif" font-weight="700">AUTO</text></svg></button><button class="ib tog" type="button" id="torch" aria-pressed="false" aria-label="Lampje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg></button></div></div>
+  <div class="stage"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas><span id="camHint">Bon zoeken…</span><div id="strips" hidden></div></div>
+  <div class="dbar camBar" style="padding-top:18px;padding-bottom:calc(22px + env(safe-area-inset-bottom))"><button class="btn" id="longBtn" type="button" aria-pressed="false">Lange bon</button><button id="shutter" type="button" aria-label="Foto maken"></button><button class="btn pri" id="longDone" type="button" hidden>Klaar</button></div>
+</section>
+
+<section class="view dk" id="vCrop" hidden>
+  <div class="top"><button class="ib" type="button" id="cBack" aria-label="Annuleren"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5L5 19"/></svg></button><h1 id="cropHint">Hoeken</h1><span></span></div>
+  <div class="stage" id="cst"><canvas id="cc"></canvas><canvas id="lp" width="240" height="240" hidden></canvas></div>
+  <div class="dbar"><button class="btn" type="button" id="cFull">Hele foto</button><button class="btn" type="button" id="cAuto">Zoek rand</button><button class="btn pri" type="button" id="cNext">Verder</button></div>
+</section>
+
+<section class="view dk" id="vEdit" hidden>
+  <div class="top"><button class="ib" type="button" id="eBack" aria-label="Terug naar hoeken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Scan</h1><button class="ib" type="button" id="eRot" aria-label="Draaien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button></div>
+  <div class="stage"><canvas id="ec"></canvas></div>
+  <div class="chips" role="group" aria-label="Filter" id="chips"></div>
+  <div class="dbar"><span></span><button class="btn pri" type="button" id="eSave">Gebruik scan</button></div>
+</section>
+
+<style>
+.idrow{flex:none;display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.idrow b{font-size:18px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.idrow small{color:var(--mut);font-size:13px;flex:1;line-height:1.2}
+.thumbs{flex:none;display:flex;gap:8px;overflow-x:auto;padding:8px 16px}
+.th{flex:none;position:relative;width:56px;height:72px;border:1px solid var(--line);border-radius:4px;background:#fff;overflow:hidden;padding:0}
+.th img{width:100%;height:100%;object-fit:cover;object-position:top}
+.th i{position:absolute;right:0;top:0;background:#000a;color:#fff;font-style:normal;font-size:12px;width:20px;height:20px;display:grid;place-items:center}
+.th.plus{display:grid;place-items:center;color:var(--blue);font-size:28px;border-style:dashed}
+#ocr{flex:none;margin:0 16px;font-size:14px;color:var(--mut);display:flex;gap:8px;align-items:center;min-height:22px}
+#ocr.ok{color:var(--green)}#ocr.bad{color:var(--red)}
+#ocr button{border:0;background:none;color:var(--blue);font-weight:600;padding:0}
+form{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;align-content:start;padding:8px 16px}
+form label{display:grid;gap:2px;font-size:13px;color:var(--mut);font-weight:500}
+form .full{grid-column:1/-1}
+form input,form select{min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px;width:100%;color:var(--ink)}
+form .auto{border-color:#f0c64a;background:light-dark(#fffbea,#2a2410)}
+form .miss{border-color:var(--red)}
+.foot{flex:none;display:grid;grid-template-columns:1fr 1.4fr;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+</style>
+<section class="view" id="vDoc" hidden>
+  <div class="top"><button class="ib" type="button" id="dBack" aria-label="Terug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="dTitle">Bon</h1><button class="ib" type="button" id="dDel" aria-label="Verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>
+  <div class="idrow"><b id="bonId">–</b><small>Bonnummer: zet dit in de omschrijving van de Tikkie</small><button class="btn" type="button" id="copyId" style="min-height:40px;padding:0 12px">Kopieer</button></div>
+  <div class="thumbs" id="thumbs"></div>
+  <div id="ocr"></div>
+  <form id="meta" autocomplete="off" novalidate>
+    <label>Medewerker<select id="mw"></select></label>
+    <label>Datum bon<input id="datum" type="date"></label>
+    <label>Totaalbedrag €<input id="bedrag" inputmode="decimal" placeholder="0,00"></label>
+    <label>Betaalwijze<select id="bw"><option value="">Kies…</option><option value="pin">Pin</option><option value="contant">Contant</option><option value="creditcard">Creditcard</option><option value="anders">Anders</option></select></label>
+    <label id="omsL" class="full">Omschrijving<select id="oms"></select></label>
+    <label id="andersL" hidden>Welke?<input id="omsAnders" placeholder="Omschrijving"></label>
+    <label id="bronL" class="full">Betaald uit<select id="bron"><option value="eigen">Eigen geld (Tikkie)</option><option value="kas">Kas van de praktijk</option><option value="zakelijk">Zakelijke pas</option></select></label>
+    <label id="animanaL" hidden>Animana factuurnr.<input id="animana" inputmode="numeric" placeholder="Na invoer inkoopbon"></label>
+    <label>Winkel<input id="winkel" placeholder="Naam op bon"></label>
+    <label>Nr. op bon<input id="bonnr" placeholder="Transactienr."></label>
+  </form>
+  <div class="foot"><button class="btn" type="button" id="dSave">Opslaan</button><button class="btn pri" type="button" id="dSend">Versturen</button></div>
+</section>
+
+<style>
+.shade{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end}
+.sheet{width:100%;background:var(--bg);padding:0 0 calc(16px + env(safe-area-inset-bottom));animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(30%)}}
+.sheet .hd{padding:16px 24px;border-bottom:1px solid var(--line)}
+.sheet .hd small{color:var(--mut);font-size:15px}
+.sheet .hd div{font-size:19px;font-weight:600}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);padding:20px 8px 8px}
+.opts button,.opts label{display:grid;justify-items:center;gap:8px;border:0;background:none;font-size:18px;padding:8px;cursor:pointer;color:var(--ink)}
+.opts svg{width:52px;height:52px;color:var(--blue)}
+.sheet .pane{padding:16px 24px}
+.big{font-size:18px;font-weight:600;word-break:break-all}
+#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d2125;color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;z-index:30;max-width:90vw;text-align:center}
+</style>
+<div class="shade" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Bon toevoegen">
+    <div class="hd"><small>Geselecteerde administratie</small><div id="sheetAdmin">Dierenarts aan de Vliet</div></div>
+    <div class="opts">
+      <button type="button" id="optCam"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><rect x="4" y="9" width="40" height="30"/><path d="M9 14h5"/><circle cx="26" cy="24" r="7"/></svg>Camera</button>
+      <label for="lib"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><rect x="5" y="8" width="38" height="32"/><circle cx="15" cy="17" r="3"/><path d="M8 35l11-12 8 8 5-5 8 9"/></svg>Galerij</label>
+      <label for="pdfIn"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 4h18l8 8v32H12z"/><path d="M30 4v8h8"/><path d="M18 25h12M18 31h12M18 19h6"/></svg>PDF</label>
+    </div>
+  </div>
+</div>
+<div class="shade" id="sendSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Versturen">
+    <div class="hd"><small>PDF opgeslagen</small><div>Mail hem naar Basecone</div></div>
+    <div class="pane" style="display:grid;gap:12px">
+      <p id="sendTxt">Stuur de PDF als bijlage naar:</p>
+      <div class="big" id="sendAddr"></div>
+      <div style="display:flex;gap:10px"><button class="btn" type="button" id="copyAddr">Kopieer adres</button><button class="btn pri" type="button" id="sendDone" style="flex:1">Klaar</button></div>
+    </div>
+  </div>
+</div>
+<div id="toast" hidden role="status"></div>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="lib" accept="image/*" hidden>
+<input type="file" id="pdfIn" accept="application/pdf" hidden>
+
+<script>
+// Kern van de bonnetjesscanner: werkt op OpenCV-Mats (RGBA). Gebruikt in browser en in tests.
+const ScanCore = (() => {
+  function order(p) {
+    // p: [{x,y}x4] -> [lb, rb, ro, lo] = tl, tr, br, bl
+    const s = p.map(q => q.x + q.y), d = p.map(q => q.y - q.x);
+    const tl = p[s.indexOf(Math.min(...s))], br = p[s.indexOf(Math.max(...s))];
+    const tr = p[d.indexOf(Math.min(...d))], bl = p[d.indexOf(Math.max(...d))];
+    const o = [tl, tr, br, bl];
+    if (new Set(o).size === 4) return o;
+    // terugval: sorteer op hoek rond zwaartepunt
+    const cx = p.reduce((a, q) => a + q.x, 0) / 4, cy = p.reduce((a, q) => a + q.y, 0) / 4;
+    const r = [...p].sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+    // begin bij punt met kleinste x+y
+    const i = r.reduce((bi, q, j) => (q.x + q.y < r[bi].x + r[bi].y ? j : bi), 0);
+    return [0, 1, 2, 3].map(k => r[(i + k) % 4]);
+  }
+
+  function polyArea(p) {
+    let a = 0;
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; a += p[i].x * p[j].y - p[j].x * p[i].y; }
+    return Math.abs(a) / 2;
+  }
+
+  function quadFromContour(c, A) {
+    const hull = new cv.Mat();
+    cv.convexHull(c, hull, false, true);
+    const peri = cv.arcLength(hull, true);
+    let pts = null;
+    for (let eps = 0.012; eps <= 0.09 && !pts; eps += 0.008) {
+      const ap = new cv.Mat();
+      cv.approxPolyDP(hull, ap, eps * peri, true);
+      const r = ap.rows;
+      if (r === 4) { pts = []; for (let k = 0; k < 4; k++) pts.push({ x: ap.data32S[k * 2], y: ap.data32S[k * 2 + 1] }); }
+      ap.delete();
+      if (r < 4) break;
+    }
+    if (!pts) {
+      const rr = cv.minAreaRect(hull);
+      pts = cv.RotatedRect.points(rr).map(q => ({ x: q.x, y: q.y }));
+    }
+    const fill = cv.contourArea(c) / Math.max(1, polyArea(pts));
+    hull.delete();
+    return { pts, fill };
+  }
+
+  function collect(bin, w, h, mode, out) {
+    const cs = new cv.MatVector(), hi = new cv.Mat();
+    cv.findContours(bin, cs, hi, mode, cv.CHAIN_APPROX_SIMPLE);
+    const A = w * h;
+    for (let i = 0; i < cs.size(); i++) {
+      const c = cs.get(i), area = cv.contourArea(c);
+      if (area > 0.015 * A && area < 0.97 * A) {
+        const q = quadFromContour(c, A);
+        if (q.fill > 0.75) out.push(q);
+      }
+      c.delete();
+    }
+    cs.delete(); hi.delete();
+  }
+
+  // Beoordeel een kandidaat: steunt de rand op echte randen in de foto, en is binnen lichter dan buiten?
+  function rate(q, gray, edges, w, h) {
+    const p = order(q.pts), A = w * h, area = polyArea(p) / A;
+    if (area < 0.015 || area > 0.97) return 0;
+    for (let i = 0; i < 4; i++) {
+      const a = p[i], b = p[(i + 1) % 4], c = p[(i + 2) % 4];
+      const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+      if (cross <= 0) return 0; // niet convex / verkeerde volgorde
+    }
+    const cx = p.reduce((s, v) => s + v.x, 0) / 4, cy = p.reduce((s, v) => s + v.y, 0) / 4;
+    const G = gray.data, E = edges.data, off = Math.max(3, Math.round(Math.min(w, h) * 0.012));
+    let sup = 0, n = 0, din = 0, nd = 0, minSide = 1;
+    for (let i = 0; i < 4; i++) {
+      const a = p[i], b = p[(i + 1) % 4], L = Math.hypot(b.x - a.x, b.y - a.y);
+      if (L < 0.04 * Math.min(w, h)) return 0;
+      let nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L;
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      if (nx * (cx - mx) + ny * (cy - my) < 0) { nx = -nx; ny = -ny; } // normaal naar binnen
+      let s = 0, m = 0;
+      const steps = Math.max(8, Math.round(L / 3));
+      for (let k = 1; k < steps; k++) {
+        const t = k / steps, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
+        const xi = Math.round(x), yi = Math.round(y);
+        const nearBorder = xi < 3 || yi < 3 || xi > w - 4 || yi > h - 4;
+        m++;
+        if (nearBorder) { s += 0.6; continue; }
+        if (E[yi * w + xi]) s++;
+        const ix = Math.round(x + nx * off), iy = Math.round(y + ny * off), ox = Math.round(x - nx * off), oy = Math.round(y - ny * off);
+        if (ox >= 0 && oy >= 0 && ox < w && oy < h && ix >= 0 && iy >= 0 && ix < w && iy < h) { din += G[iy * w + ix] - G[oy * w + ox]; nd++; }
+      }
+      const sideSup = s / m; minSide = Math.min(minSide, sideSup);
+      sup += s; n += m;
+    }
+    const support = sup / n, contrast = nd ? din / nd / 255 : 0;
+    q.support = support; q.minSide = minSide;
+    return Math.sqrt(area) * Math.min(1, q.fill) * (0.2 + support) * (0.3 + minSide) * (0.6 + Math.max(-0.5, Math.min(0.5, contrast * 4)));
+  }
+
+  // Zoek de bon in een (verkleinde) RGBA-Mat. Geeft 4 punten in Mat-coördinaten of null.
+  function detect(m) {
+    const w = m.cols, h = m.rows;
+    const g = new cv.Mat(), b = new cv.Mat(), e = new cv.Mat(), es = new cv.Mat(), t = new cv.Mat(), hsv = new cv.Mat(), rgb = new cv.Mat();
+    cv.cvtColor(m, g, cv.COLOR_RGBA2GRAY);
+    cv.GaussianBlur(g, b, new cv.Size(5, 5), 0);
+    const k3 = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3, 3));
+    const k7 = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(7, 7));
+    const k11 = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(11, 11));
+    const cand = [];
+    // mediaan helderheid voor automatische Canny-drempels
+    const hist = new Uint32Array(256); for (let i = 0; i < b.data.length; i++) hist[b.data[i]]++;
+    let acc = 0, med = 128; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= b.data.length / 2) { med = v; break; } }
+    // 1+2: randen (normaal en gevoelig)
+    for (const [lo, hi] of [[Math.max(10, 0.5 * med), Math.min(255, 1.2 * med)], [12, 40]]) {
+      cv.Canny(b, e, lo, hi);
+      cv.dilate(e, t, k3);
+      cv.morphologyEx(t, t, cv.MORPH_CLOSE, k7);
+      // rand van het beeld meetellen, zodat een bon die buiten beeld loopt toch een gesloten vorm geeft
+      cv.rectangle(t, new cv.Point(0, 0), new cv.Point(w - 1, h - 1), new cv.Scalar(255), 2);
+      collect(t, w, h, cv.RETR_LIST, cand);
+    }
+    // randkaart voor de beoordeling
+    cv.Canny(b, es, 15, 45); cv.dilate(es, es, k7);
+    // 3: helder vs. donker (Otsu)
+    cv.threshold(b, t, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
+    cv.morphologyEx(t, t, cv.MORPH_OPEN, k11); cv.morphologyEx(t, t, cv.MORPH_CLOSE, k11);
+    collect(t, w, h, cv.RETR_EXTERNAL, cand);
+    // 4: papier = licht én kleurloos
+    cv.cvtColor(m, rgb, cv.COLOR_RGBA2RGB); cv.cvtColor(rgb, hsv, cv.COLOR_RGB2HSV);
+    const ch = new cv.MatVector(); cv.split(hsv, ch);
+    const S = ch.get(1), V = ch.get(2), vt = new cv.Mat(), st = new cv.Mat();
+    cv.GaussianBlur(V, V, new cv.Size(5, 5), 0);
+    cv.threshold(V, vt, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
+    cv.threshold(S, st, 45, 255, cv.THRESH_BINARY_INV);
+    cv.bitwise_and(vt, st, t);
+    cv.morphologyEx(t, t, cv.MORPH_OPEN, k11); cv.morphologyEx(t, t, cv.MORPH_CLOSE, k11);
+    collect(t, w, h, cv.RETR_EXTERNAL, cand);
+    // 5: lokale gradiënt (vangt wit-op-wit)
+    cv.morphologyEx(b, t, cv.MORPH_GRADIENT, k3);
+    cv.threshold(t, t, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
+    cv.morphologyEx(t, t, cv.MORPH_CLOSE, k7);
+    cv.rectangle(t, new cv.Point(0, 0), new cv.Point(w - 1, h - 1), new cv.Scalar(255), 2);
+    collect(t, w, h, cv.RETR_LIST, cand);
+    let best = null, bs = 0;
+    for (const q of cand) { const s = rate(q, b, es, w, h); q.s = s; if (s > bs) { bs = s; best = q; } }
+    [g, b, e, es, t, hsv, rgb, k3, k7, k11, S, V, vt, st, ch].forEach(x => x.delete());
+    if (!best || bs < 0.05) return null;
+    const r = order(best.pts);
+    r.score = bs; r.support = best.support; r.minSide = best.minSide;
+    return r;
+  }
+
+  // ---------- Lange bon: stukken aan elkaar zetten ----------
+  function stdOf(m) {
+    const mean = new cv.Mat(), sd = new cv.Mat();
+    cv.meanStdDev(m, mean, sd);
+    const v = sd.data64F[0]; mean.delete(); sd.delete();
+    return v;
+  }
+
+  // Waar begint stuk B in stuk A? Beide grijs en even breed. Geeft {y, dx, score} of null.
+  function overlapOf(A, B) {
+    const W = A.cols, x0 = Math.round(W * 0.06), tw = W - 2 * x0;
+    const bh = Math.max(16, Math.round(Math.min(B.rows * 0.12, W * 0.2)));
+    if (B.rows < bh * 3 || A.rows < bh * 2) return null;
+    const ra0 = Math.max(0, A.rows - Math.round(B.rows * 1.1));
+    if (A.rows - ra0 < bh) return null;
+    const reg = A.roi(new cv.Rect(0, ra0, W, A.rows - ra0));
+    // probeer stroken bovenin B (alleen stroken met tekst, geen lege plek) en neem de beste overeenkomst
+    let best = null;
+    for (let by = Math.round(B.rows * 0.02); by + bh <= B.rows * 0.35; by += Math.max(4, Math.round(bh / 2))) {
+      const tpl = B.roi(new cv.Rect(x0, by, tw, bh));
+      if (stdOf(tpl) >= 8) {
+        const res = new cv.Mat();
+        cv.matchTemplate(reg, tpl, res, cv.TM_CCOEFF_NORMED);
+        const mm = cv.minMaxLoc(res); res.delete();
+        const y = ra0 + mm.maxLoc.y - by;
+        if (mm.maxVal >= 0.5 && y >= A.rows * 0.1 && y <= A.rows - 4 && (!best || mm.maxVal > best.score)) best = { y, dx: mm.maxLoc.x - x0, score: mm.maxVal };
+      }
+      tpl.delete();
+    }
+    reg.delete();
+    if (!best) return null;
+    // controle: de hele overlap moet kloppen, niet alleen één strook (bonregels lijken op elkaar)
+    const ovl = Math.min(A.rows - best.y, B.rows), sl = 4;
+    if (ovl < bh) return best.score >= 0.7 ? best : null;
+    const ty0 = Math.round(ovl * 0.05), th = Math.max(8, Math.round(ovl * 0.9));
+    const ay0 = Math.max(0, best.y + ty0 - sl), ah = Math.min(A.rows - ay0, th + 2 * sl);
+    if (ah < th) return null;
+    const tpl = B.roi(new cv.Rect(x0, ty0, tw, th)), ar = A.roi(new cv.Rect(0, ay0, W, ah)), res = new cv.Mat();
+    cv.matchTemplate(ar, tpl, res, cv.TM_CCOEFF_NORMED);
+    const mm = cv.minMaxLoc(res);
+    [tpl, ar, res].forEach(x => x.delete());
+    if (mm.maxVal < 0.55) return null;
+    best.y = ay0 + mm.maxLoc.y - ty0; best.dx = mm.maxLoc.x - x0; best.score = mm.maxVal;
+    return best;
+  }
+
+  // list: rechtgetrokken stukken (RGBA, van boven naar beneden) -> { mat, joins: [true/false per naad] }
+  function stitch(list, maxW = 1200) {
+    const ws = list.map(m => m.cols).sort((a, b) => a - b), W = Math.max(200, Math.min(maxW, ws[ws.length >> 1]));
+    const rs = list.map(m => { const o = new cv.Mat(); cv.resize(m, o, new cv.Size(W, Math.max(20, Math.round(m.rows * W / m.cols))), 0, 0, cv.INTER_AREA); return o; });
+    const gs = rs.map(m => { const g = new cv.Mat(); cv.cvtColor(m, g, cv.COLOR_RGBA2GRAY); cv.GaussianBlur(g, g, new cv.Size(3, 3), 0); return g; });
+    const base = [0], xo = [0], top = [0], joins = [];
+    for (let i = 1; i < rs.length; i++) {
+      const r = overlapOf(gs[i - 1], gs[i]);
+      if (r) {
+        const ovl = gs[i - 1].rows - r.y;
+        base.push(base[i - 1] + r.y); xo.push(xo[i - 1] + r.dx); top.push(Math.round(ovl / 2)); joins.push(true);
+      } else {
+        base.push(base[i - 1] + rs[i - 1].rows); xo.push(xo[i - 1]); top.push(0); joins.push(false);
+      }
+    }
+    // houd het midden recht: gemiddelde verschuiving eruit
+    const mx = Math.round(xo.reduce((a, b) => a + b, 0) / xo.length);
+    const H = base[rs.length - 1] + rs[rs.length - 1].rows;
+    const out = new cv.Mat(H, W, cv.CV_8UC4, new cv.Scalar(255, 255, 255, 255));
+    rs.forEach((m, i) => {
+      const x = xo[i] - mx, sx = Math.max(0, -x), dx = Math.max(0, x), w = W - Math.abs(x), h = m.rows - top[i];
+      if (w <= 0 || h <= 0) return;
+      const s = m.roi(new cv.Rect(sx, top[i], w, h)), d = out.roi(new cv.Rect(dx, base[i] + top[i], w, h));
+      s.copyTo(d); s.delete(); d.delete();
+    });
+    [...rs, ...gs].forEach(x => x.delete());
+    return { mat: out, joins };
+  }
+
+  // Hoeveel is het beeld verschoven tussen twee kleine grijze frames? {dx, dy, score} of null bij een leeg beeld.
+  function shiftOf(a, b) {
+    const h = a.rows, w = a.cols, y0 = Math.round(h * 0.35), th = Math.round(h * 0.3), x0 = Math.round(w * 0.15), tw = Math.round(w * 0.7);
+    const tpl = a.roi(new cv.Rect(x0, y0, tw, th));
+    if (stdOf(tpl) < 6) { tpl.delete(); return null; }
+    const res = new cv.Mat();
+    cv.matchTemplate(b, tpl, res, cv.TM_CCOEFF_NORMED);
+    const mm = cv.minMaxLoc(res);
+    tpl.delete(); res.delete();
+    return { dx: mm.maxLoc.x - x0, dy: mm.maxLoc.y - y0, score: mm.maxVal };
+  }
+
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  // Recht trekken: src RGBA-Mat + 4 punten (tl,tr,br,bl) -> nieuwe RGBA-Mat
+  function warp(src, p, maxSide = 3200) {
+    let W = Math.max(dist(p[0], p[1]), dist(p[3], p[2]));
+    let H = Math.max(dist(p[0], p[3]), dist(p[1], p[2]));
+    const s = Math.min(1, maxSide / Math.max(W, H));
+    W = Math.max(20, Math.round(W * s)); H = Math.max(20, Math.round(H * s));
+    const a = cv.matFromArray(4, 1, cv.CV_32FC2, p.flatMap(q => [q.x, q.y]));
+    const b = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, W, 0, W, H, 0, H]);
+    const M = cv.getPerspectiveTransform(a, b), out = new cv.Mat();
+    cv.warpPerspective(src, out, M, new cv.Size(W, H), cv.INTER_CUBIC, cv.BORDER_REPLICATE, new cv.Scalar());
+    [a, b, M].forEach(x => x.delete());
+    return out;
+  }
+
+  // Achtergrond (papier + schaduw) schatten en wegdelen -> egaal wit papier
+  function flatten(ch) {
+    const sm = new cv.Mat(), bg = new cv.Mat(), out = new cv.Mat();
+    const f = 4;
+    cv.resize(ch, sm, new cv.Size(Math.max(8, Math.round(ch.cols / f)), Math.max(8, Math.round(ch.rows / f))), 0, 0, cv.INTER_AREA);
+    const k = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(7, 7));
+    cv.dilate(sm, sm, k);
+    cv.medianBlur(sm, sm, 21);
+    cv.resize(sm, bg, new cv.Size(ch.cols, ch.rows), 0, 0, cv.INTER_LINEAR);
+    cv.divide(ch, bg, out, 255);
+    [sm, bg, k].forEach(x => x.delete());
+    return out;
+  }
+
+  // Niveaus: zwartpunt uit histogram, wit vanaf 'white', lichte gamma voor donkerder tekst
+  function levels(g, white = 232, gamma = 1.35) {
+    const d = g.data, n = d.length, hist = new Uint32Array(256);
+    for (let i = 0; i < n; i++) hist[d[i]]++;
+    let acc = 0, lo = 0;
+    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > n * 0.004) { lo = v; break; } }
+    lo = Math.min(lo, white - 60);
+    const lut = new Uint8Array(256);
+    for (let v = 0; v < 256; v++) {
+      const x = Math.min(1, Math.max(0, (v - lo) / (white - lo)));
+      lut[v] = Math.round(255 * Math.pow(x, gamma));
+    }
+    for (let i = 0; i < n; i++) d[i] = lut[d[i]];
+  }
+
+  // mode: scan | kleur | grijs | zw | origineel  -> RGBA-Mat
+  function enhance(src, mode) {
+    const out = new cv.Mat();
+    if (mode === 'origineel') { src.copyTo(out); return out; }
+    if (mode === 'kleur') {
+      const rgb = new cv.Mat(), mv = new cv.MatVector(), res = new cv.MatVector();
+      cv.cvtColor(src, rgb, cv.COLOR_RGBA2RGB);
+      cv.split(rgb, mv);
+      const parts = [];
+      for (let i = 0; i < 3; i++) { const c = mv.get(i), f = flatten(c); levels(f, 238, 1.15); parts.push(f); c.delete(); }
+      parts.forEach(p => res.push_back(p));
+      cv.merge(res, rgb);
+      cv.cvtColor(rgb, out, cv.COLOR_RGB2RGBA);
+      parts.forEach(p => p.delete()); [rgb, mv, res].forEach(x => x.delete());
+      return out;
+    }
+    const g = new cv.Mat();
+    cv.cvtColor(src, g, cv.COLOR_RGBA2GRAY);
+    const f = flatten(g); g.delete();
+    if (mode === 'grijs') {
+      levels(f, 248, 1.0);
+      cv.cvtColor(f, out, cv.COLOR_GRAY2RGBA); f.delete();
+      return out;
+    }
+    if (mode === 'zw') {
+      const b = new cv.Mat();
+      const bs = Math.max(15, (Math.round(f.cols / 40) | 1));
+      cv.adaptiveThreshold(f, b, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY, bs, 12);
+      cv.medianBlur(b, b, 3);
+      cv.cvtColor(b, out, cv.COLOR_GRAY2RGBA); b.delete(); f.delete();
+      return out;
+    }
+    levels(f); // scan
+    cv.cvtColor(f, out, cv.COLOR_GRAY2RGBA); f.delete();
+    return out;
+  }
+
+  function rotate90(src) {
+    const out = new cv.Mat();
+    cv.rotate(src, out, cv.ROTATE_90_CLOCKWISE);
+    return out;
+  }
+
+  return { detect, warp, enhance, rotate90, order, stitch, shiftOf };
+})();
+
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const MAX = 2800, DET = 720;
+// In het HR-portal vóór dit script (app/bonnetjes/route.ts):
+// window.SCAN_CONFIG = { portalUrl, ocrUrl, settingsUrl, settings, medewerker, medewerkers, kanBeheren, sendUrl }
+const CFG = window.SCAN_CONFIG || {};
+// Portal: medewerkers en instellingen komen uit Supabase; opslaan via settingsUrl
+const PORTAL = !!CFG.settingsUrl;
+// Eigen site (Vercel): bonnen lezen via de serverfunctie, beveiligd met een toegangscode per toestel
+const OWN_OCR = !CFG.ocrUrl && !(window.claude && window.claude.use) && /^https?:$/.test(location.protocol);
+if (OWN_OCR) CFG.ocrUrl = '/api/lees-bon';
+const MODES = [['scan','Scan'],['kleur','Kleur'],['grijs','Grijs'],['zw','Zwart-wit'],['origineel','Origineel']];
+const DEF = { admin: 'Dierenarts aan de Vliet', medewerkers: [], omschrijvingen: ['Lunch', 'Thee en koffie', 'Schoonmaakmiddelen', 'Kantoorartikelen', 'Parkeren', 'Reiskosten'], basecone: '' };
+let S = { ...DEF };
+let docs = [], cur = null, tab = 'c';
+let src = null, quad = null, wMat = null, rot = 0, mode = 'scan';
+const edited = new Set();
+
+function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600); }
+const store = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+function today() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+function nlDate(ts) { const d = new Date(ts); return pad(d.getDate()) + '-' + pad(d.getMonth()+1) + '-' + d.getFullYear(); }
+function newId() {
+  const d = new Date(), A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(4));
+  return 'B' + String(d.getFullYear()).slice(2) + pad(d.getMonth()+1) + pad(d.getDate()) + '-' + [...r].map(x => A[x % A.length]).join('');
+}
+const eur = n => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',');
+function parseEur(s) { const n = parseFloat(String(s).replace(/\s|€/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(n) ? n : null; }
+
+// ---------- Opslag van bonnen op dit toestel ----------
+const IDB = (() => {
+  let p = null; const mem = new Map();
+  function open() {
+    if (!p) p = new Promise((res, rej) => {
+      try { const r = indexedDB.open('bonnetjes', 1); r.onupgradeneeded = () => r.result.createObjectStore('docs', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }
+      catch (e) { rej(e); }
+    });
+    return p;
+  }
+  async function tx(mode, fn) {
+    const d = await open();
+    return new Promise((res, rej) => { const t = d.transaction('docs', mode), r = fn(t.objectStore('docs')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); });
+  }
+  return {
+    async all() { try { return await tx('readonly', s => s.getAll()); } catch (e) { return [...mem.values()]; } },
+    async put(d) { mem.set(d.id, d); try { await tx('readwrite', s => s.put(d)); } catch (e) {} },
+    async del(id) { mem.delete(id); try { await tx('readwrite', s => s.delete(id)); } catch (e) {} },
+  };
+})();
+
+// ---------- Instellingen (gedeeld via db, anders op dit toestel) ----------
+let dbRef = null;
+const portalSettings = () => ({ ...DEF, ...(CFG.settings || {}), medewerkers: [...(CFG.medewerkers || [])] });
+async function loadSettings() {
+  if (PORTAL) { S = portalSettings(); renderSettings(); return; }
+  try { const l = JSON.parse(store.get('scan-settings') || 'null'); if (l) S = { ...DEF, ...l }; } catch (e) {}
+  renderSettings();
+  try {
+    const db = window.claude && window.claude.use ? await window.claude.use('db') : null;
+    if (!db) return;
+    dbRef = db.doc('config/instellingen');
+    const snap = await Promise.race([dbRef.get(), new Promise((_, r) => setTimeout(() => r(new Error('t')), 10000))]);
+    if (snap.exists) { S = { ...DEF, ...snap.data() }; store.set('scan-settings', JSON.stringify(S)); renderSettings(); }
+  } catch (e) {}
+}
+async function saveSettings() {
+  if (PORTAL) {
+    let msg = 'Opslaan mislukt. Probeer het opnieuw.';
+    try {
+      const r = await fetch(CFG.settingsUrl, { method: 'PUT', headers: { 'content-type': 'application/json', ...(CFG.headers || {}) }, body: JSON.stringify({ admin: S.admin, omschrijvingen: [...S.omschrijvingen], basecone: S.basecone }) });
+      if (r.ok) { const j = await r.json().catch(() => null); CFG.settings = (j && j.instellingen) || { admin: S.admin, omschrijvingen: [...S.omschrijvingen], basecone: S.basecone }; S = portalSettings(); renderSettings(); return true; }
+      if (r.status === 401) msg = 'Je bent uitgelogd. Log opnieuw in op het HR-portal.';
+      else if (r.status === 403) msg = 'Alleen admin of HR kan dit wijzigen.';
+      else if (r.status === 400) msg = 'Niet opgeslagen: controleer de invoer.';
+    } catch (e) { msg = 'Opslaan mislukt: geen verbinding.'; }
+    toast(msg); S = portalSettings(); renderSettings(); return false;
+  }
+  store.set('scan-settings', JSON.stringify(S));
+  renderSettings();
+  if (!dbRef) return true;
+  try { await dbRef.set({ admin: S.admin, medewerkers: [...S.medewerkers], omschrijvingen: [...S.omschrijvingen], basecone: S.basecone }); return true; }
+  catch (e) { toast('Alleen de beheerder kan dit wijzigen.'); await loadSettings(); return false; }
+}
+function me() { return CFG.medewerker || store.get('scan-medewerker'); }
+function renderSettings() {
+  $('adminName').textContent = S.admin; $('sheetAdmin').textContent = S.admin; $('sAd').textContent = S.admin;
+  $('sMw').textContent = S.medewerkers.length ? S.medewerkers.length + (PORTAL ? ' uit HR-portal' : ' namen') : 'Nog leeg';
+  if (PORTAL) {
+    document.querySelectorAll('[data-beheer]').forEach(e => e.hidden = !CFG.kanBeheren);
+    $('meRow').disabled = !!CFG.medewerker;
+    $('devHead').hidden = $('promptRow').hidden = true;
+    if (CFG.portalUrl) { $('portalRow').href = CFG.portalUrl; $('portalRow').hidden = false; }
+  }
+  $('sOm').textContent = S.omschrijvingen.length + ' items';
+  $('sBc').textContent = S.basecone || 'Niet ingesteld';
+  $('sMe').textContent = me() || 'Kies…';
+  $('codeRow').hidden = !OWN_OCR; $('sCode').textContent = store.get('scan-code') ? 'Ingesteld' : 'Niet ingesteld';
+}
+
+// ---------- Navigatie ----------
+const VIEWS = ['vDocs','vSet','vSub','vCam','vCrop','vEdit','vDoc'];
+function go(v) { for (const id of VIEWS) $(id).hidden = id !== v; $('bnav').hidden = !(v === 'vDocs' || v === 'vSet'); $('navDocs').toggleAttribute('aria-current', v === 'vDocs'); $('navSet').toggleAttribute('aria-current', v === 'vSet'); if (v === 'vDocs') $('navDocs').setAttribute('aria-current','page'); if (v === 'vSet') $('navSet').setAttribute('aria-current','page'); }
+$('navDocs').onclick = () => { go('vDocs'); renderList(); };
+$('navSet').onclick = () => go('vSet');
+$('meBtn').onclick = () => go('vSet');
+$('tabC').onclick = () => { tab = 'c'; renderList(); };
+$('tabV').onclick = () => { tab = 'v'; renderList(); };
+
+const STATUS = { concept: ['Concept', '#9aa1a8'], klaar: ['PDF klaar', 'var(--amber)'], verstuurd: ['Verstuurd', 'var(--green)'] };
+const BRONK = { eigen: 'TIKKIE', kas: 'KAS', zakelijk: 'ZAKELIJK' };
+function docTitle(d) { const f = d.f || {}; return (f.oms === '__anders' ? f.omsAnders : f.oms) || f.winkel || ('Bon ' + nlDate(d.created)); }
+function renderList() {
+  $('tabC').setAttribute('aria-selected', tab === 'c'); $('tabV').setAttribute('aria-selected', tab === 'v');
+  const rows = docs.filter(d => tab === 'c' ? d.status === 'concept' : d.status !== 'concept').sort((a, b) => b.created - a.created);
+  if (!rows.length) {
+    $('list').innerHTML = `<div class="empty"><svg viewBox="0 0 200 140" aria-hidden="true"><ellipse cx="104" cy="78" rx="92" ry="56" style="fill:light-dark(#eaf2fb,#1d2a38)"/><path d="M58 70h84l12 28H46z" style="fill:light-dark(#dbe7f5,#2a3b50)"/><rect x="46" y="98" width="108" height="26" rx="3" style="fill:light-dark(#e6eef8,#243346);stroke:light-dark(#b9cbe2,#3a5170)"/><rect x="88" y="108" width="24" height="4" rx="2" style="fill:light-dark(#9fb5d3,#4d6a90)"/><path d="M74 40h40v34H74z" fill="#fff" style="stroke:light-dark(#b9cbe2,#3a5170)"/><path d="M80 48h22M80 54h28M80 60h18" style="stroke:light-dark(#c8d6e8,#4d6a90)" stroke-width="3"/></svg><div>${tab === 'c' ? 'Geen concepten' : 'Nog niets verstuurd'}</div></div>`;
+    return;
+  }
+  $('list').innerHTML = rows.map(d => {
+    const f = d.f || {}, [st, col] = STATUS[d.status] || STATUS.concept, b = parseEur(f.bedrag);
+    return `<button class="item" type="button" data-id="${esc(d.id)}"><span class="t"><span class="pill">BON</span><span>${esc(docTitle(d))}</span></span><span class="amt">${b != null ? '€ ' + eur(b) : ''}</span><span class="sub">${esc(d.id)} · ${d.status === 'concept' ? 'gescand' : 'aangeleverd'}: ${nlDate(d.sent || d.created)}</span><span></span><span class="gray">${BRONK[f.bron] || 'TIKKIE'}</span><span class="badge" style="--c:${col}">${st}</span></button>`;
+  }).join('');
+}
+$('list').addEventListener('click', e => { const b = e.target.closest('.item'); if (b) openDoc(docs.find(d => d.id === b.dataset.id)); });
+
+// ---------- Instellingen-subpagina's ----------
+let subKey = '';
+$('subBack').onclick = () => go('vSet');
+document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openSub(b.dataset.open)));
+function openSub(k) {
+  subKey = k; const P = $('subPane');
+  if (k === 'medewerkers' && PORTAL) {
+    $('subTitle').textContent = 'Medewerkers';
+    P.innerHTML = `<p>Deze namen komen uit het HR-portal. Toevoegen, wijzigen of uit dienst melden doe je daar bij Medewerkers.</p><ul class="ed">${S.medewerkers.map(n => `<li><span>${esc(n)}</span></li>`).join('') || '<li><span>Geen medewerkers gevonden.</span></li>'}</ul>`;
+  } else if (k === 'medewerkers' || k === 'omschrijvingen') {
+    $('subTitle').textContent = k === 'medewerkers' ? 'Medewerkers' : 'Omschrijvingen';
+    const ph = k === 'medewerkers' ? 'Voor- en achternaam' : 'Bijv. Lunch';
+    P.innerHTML = `<p>${k === 'medewerkers' ? 'Deze namen verschijnen in de keuzelijst bij elke bon.' : 'Standaardomschrijvingen voor aankopen. "Anders" staat er altijd onder, met een vrij tekstveld.'}</p><div class="add"><input class="inp" id="addIn" placeholder="${ph}"><button class="btn pri" type="button" id="addBtn">Toevoegen</button></div><ul class="ed" id="ed"></ul>`;
+    const draw = () => { $('ed').innerHTML = S[k].map((n, i) => `<li><span>${esc(n)}</span>${i ? `<button class="sm" type="button" data-up="${i}" aria-label="Omhoog">↑</button>` : ''}<button class="sm" type="button" data-del="${i}" aria-label="Verwijderen">✕</button></li>`).join(''); };
+    draw();
+    const add = async () => { const v = $('addIn').value.trim(); if (!v || S[k].includes(v)) return; S[k] = [...S[k], v]; $('addIn').value = ''; draw(); await saveSettings(); draw(); };
+    $('addBtn').onclick = add; $('addIn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+    $('ed').onclick = async e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const a = [...S[k]];
+      if (b.dataset.del != null) a.splice(+b.dataset.del, 1);
+      if (b.dataset.up != null) { const i = +b.dataset.up; [a[i-1], a[i]] = [a[i], a[i-1]]; }
+      S[k] = a; draw(); await saveSettings(); draw();
+    };
+  } else if (k === 'basecone' || k === 'admin') {
+    $('subTitle').textContent = k === 'basecone' ? 'Basecone e-mailadres' : 'Naam administratie';
+    P.innerHTML = `<p>${k === 'basecone' ? 'Het uploadadres van de administratie in Basecone. Verstuurde bonnen gaan als PDF naar dit adres.' : 'Wordt bovenaan de app getoond.'}</p><input class="inp" id="valIn" ${k === 'basecone' ? 'type="email" inputmode="email" placeholder="naam@upload.basecone.com"' : ''}><button class="btn pri" type="button" id="valSave">Opslaan</button>`;
+    $('valIn').value = S[k];
+    $('valSave').onclick = async () => {
+      const v = $('valIn').value.trim();
+      if (k === 'basecone' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { toast('Dit is geen geldig e-mailadres.'); return; }
+      if (k === 'admin' && !v) return;
+      S[k] = v; if (await saveSettings()) { toast('Opgeslagen'); go('vSet'); }
+    };
+  } else if (k === 'me') {
+    $('subTitle').textContent = 'Mijn naam';
+    P.innerHTML = `<p>Wordt standaard ingevuld bij nieuwe bonnen op dit toestel.</p><select class="inp" id="meSel"><option value="">Kies…</option>${S.medewerkers.map(n => `<option>${esc(n)}</option>`).join('')}</select>${S.medewerkers.length ? '' : '<p>Voeg eerst namen toe onder Medewerkers.</p>'}<button class="btn pri" type="button" id="meSave">Opslaan</button>`;
+    $('meSel').value = me();
+    $('meSave').onclick = () => { store.set('scan-medewerker', $('meSel').value); renderSettings(); go('vSet'); };
+  } else if (k === 'code') {
+    $('subTitle').textContent = 'Toegangscode';
+    P.innerHTML = `<p>Nodig om bonnen automatisch te laten lezen. Je krijgt de code van de beheerder; hij wordt alleen op dit toestel bewaard.</p><input class="inp" id="codeIn" type="password" autocomplete="off" placeholder="Toegangscode"><button class="btn pri" type="button" id="codeSave">Opslaan</button>`;
+    $('codeIn').value = store.get('scan-code');
+    $('codeSave').onclick = () => { store.set('scan-code', $('codeIn').value.trim()); renderSettings(); toast('Opgeslagen'); go('vSet'); };
+  } else if (k === 'prompt') {
+    $('subTitle').textContent = 'Bouwopdracht';
+    P.innerHTML = `<p>Plak in Claude Code, in de map van het HR-portal, met bonnetjesscanner.html erbij.</p><button class="btn pri" type="button" id="cpPrompt">Kopieer opdracht</button><pre id="promptTxt"></pre>`;
+    $('promptTxt').textContent = PROMPT_BUILD;
+    $('cpPrompt').onclick = async () => { try { await navigator.clipboard.writeText(PROMPT_BUILD); toast('Gekopieerd'); } catch (e) { toast('Kopiëren lukte niet'); } };
+  } else if (k === 'help') {
+    $('subTitle').textContent = 'Tips';
+    P.innerHTML = `<p>• Leg de bon plat op een donkere, egale ondergrond.</p><p>• Telefoon recht boven de bon; zet bij schaduw het lampje aan (bliksemknop).</p><p>• Lange bon? Tik in de camera op ‘Lange bon’, begin bovenaan en schuif steeds een half scherm omlaag; elk stuk wordt vanzelf vastgelegd en bij ‘Klaar’ aan elkaar gezet.</p><p>• Klopt een hoek niet, sleep hem zelf; het vergrootglas helpt.</p><p>• Betaald uit de kas? Voer de inkoopbon eerst in Animana in en neem het factuurnummer over.</p>`;
+  }
+  go('vSub');
+}
+
+// ---------- OpenCV ----------
+const cvReady = new Promise((res, rej) => {
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js';
+  s.async = true; s.onerror = () => rej(new Error('laden mislukt'));
+  document.body.appendChild(s);
+  const t0 = Date.now();
+  (function poll() { if (window.cv && window.cv.Mat && window.cv.imread) return res(); if (Date.now() - t0 > 90000) return rej(new Error('time-out')); setTimeout(poll, 150); })();
+});
+cvReady.catch(() => toast('De scanner kon niet laden. Controleer de internetverbinding.'));
+function detectSmall(c, s) {
+  const m = cv.imread(c); let q = null;
+  try { q = ScanCore.detect(m); } catch (e) { q = null; }
+  m.delete();
+  if (!q) return null;
+  // zeker = alle vier de zijden liggen op een duidelijke rand en geen hoek zit tegen de rand van de foto
+  const m4 = Math.min(c.width, c.height) * 0.015;
+  const inside = q.every(p => p.x > m4 && p.y > m4 && p.x < c.width - m4 && p.y < c.height - m4);
+  const sure = inside && q.support >= 0.75 && q.minSide >= 0.62;
+  q = q.map(p => ({ x: p.x / s, y: p.y / s }));
+  const cx = q.reduce((a, p) => a + p.x, 0) / 4, cy = q.reduce((a, p) => a + p.y, 0) / 4;
+  const r = q.map(p => ({ x: p.x + (cx - p.x) * 0.006, y: p.y + (cy - p.y) * 0.006 }));
+  r.sure = sure;
+  return r;
+}
+function detectOn(canvas) {
+  const s = Math.min(1, DET / Math.max(canvas.width, canvas.height)), c = document.createElement('canvas');
+  c.width = Math.round(canvas.width * s); c.height = Math.round(canvas.height * s);
+  c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
+  return detectSmall(c, s);
+}
+
+// ---------- Toevoegen: camera, galerij, PDF ----------
+let addTo = null; // null = nieuwe bon, anders de open bon
+function openSheet(target) { addTo = target; $('sheet').hidden = false; }
+$('fab').onclick = () => openSheet(null);
+$('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').hidden = true; };
+const inFrame = (() => { try { return window.top !== window; } catch (e) { return true; } })();
+const fp = document.permissionsPolicy || document.featurePolicy;
+const liveOK = !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (!inFrame || (fp && fp.allowsFeature && fp.allowsFeature('camera'))));
+$('optCam').onclick = () => { $('sheet').hidden = true; if (liveOK) openCam(); else $('cam').click(); };
+$('lib').addEventListener('click', () => $('sheet').hidden = true);
+$('pdfIn').addEventListener('click', () => $('sheet').hidden = true);
+
+async function loadImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const s = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function onImage(e) {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  let c; try { c = await loadImage(f); } catch (err) { toast('Deze foto kon niet worden geopend.'); return; }
+  startCrop(c);
+}
+$('cam').addEventListener('change', onImage);
+$('lib').addEventListener('change', onImage);
+
+let pdfjsP = null;
+function loadPdfJs() {
+  if (!pdfjsP) pdfjsP = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(window.pdfjsLib); };
+    s.onerror = rej; document.body.appendChild(s);
+  });
+  return pdfjsP;
+}
+$('pdfIn').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  toast('PDF inlezen…');
+  try {
+    const lib = await loadPdfJs();
+    const pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+    const n = Math.min(pdf.numPages, 10), canvases = [];
+    for (let i = 1; i <= n; i++) {
+      const pg = await pdf.getPage(i), v1 = pg.getViewport({ scale: 1 }), sc = 1600 / Math.max(v1.width, v1.height), vp = pg.getViewport({ scale: sc });
+      const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      await pg.render({ canvasContext: x, viewport: vp }).promise;
+      canvases.push(c);
+    }
+    for (const c of canvases) await addPage(c);
+    if (pdf.numPages > 10) toast('Alleen de eerste 10 pagina\u2019s zijn toegevoegd.');
+  } catch (err) { toast('Deze PDF kon niet worden gelezen.'); }
+});
+
+// ---------- Live camera met lampje ----------
+let stream = null, track = null, torchOn = false, autoOn = true, loopT = 0, liveQ = null, lastQ = null, stableSince = 0;
+const vid = $('vid'), ov = $('ov'), small = document.createElement('canvas');
+async function openCam() {
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } }); }
+  catch (e) { toast('De camera kon niet worden geopend.'); $('cam').click(); return; }
+  track = stream.getVideoTracks()[0];
+  try { const caps = track.getCapabilities ? track.getCapabilities() : {}; if (caps.focusMode && caps.focusMode.includes('continuous')) await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
+  vid.srcObject = stream; go('vCam');
+  torchOn = false; $('torch').setAttribute('aria-pressed', 'false');
+  resetLong(false);
+  try { await vid.play(); } catch (e) {}
+  liveQ = lastQ = null; stableSince = 0;
+  try { await cvReady; } catch (e) { return; }
+  loop();
+}
+function closeCam(back) {
+  clearTimeout(loopT); loopT = 0;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = track = null; vid.srcObject = null;
+  if (prevGray) { prevGray.delete(); prevGray = null; }
+  if (back) { resetLong(false); backFromScan(); }
+}
+$('camClose').onclick = () => {
+  const b = $('camClose');
+  if (strips.length && b.dataset.sure !== '1') { b.dataset.sure = '1'; toast(`Tik nogmaals om ${strips.length === 1 ? 'het vastgelegde stuk' : 'de ' + strips.length + ' vastgelegde stukken'} weg te gooien`); setTimeout(() => b.dataset.sure = '', 2500); return; }
+  b.dataset.sure = ''; closeCam(true);
+};
+
+// ---------- Lange bon: in stukken scannen, vanzelf aan elkaar ----------
+let longOn = false, strips = [], stripThumbs = [], waitMove = false, accDy = 0, tracked = 0, capAt = 0, prevGray = null;
+function resetLong(keepMode) {
+  strips.forEach(m => m.delete()); strips = []; stripThumbs = [];
+  waitMove = false;
+  if (!keepMode) longOn = false;
+  renderLong();
+}
+function renderLong() {
+  $('longBtn').setAttribute('aria-pressed', String(longOn));
+  $('longBtn').textContent = longOn && strips.length ? `Lange bon · ${strips.length}` : 'Lange bon';
+  $('longDone').hidden = !strips.length;
+  $('strips').hidden = !strips.length;
+  $('strips').innerHTML = stripThumbs.slice(-3).map(t => `<img src="${t}" alt="">`).join('') + (strips.length ? `<b>${strips.length}</b>` : '');
+}
+$('longBtn').onclick = () => {
+  if (strips.length) { finishLong(); return; } // met stukken erin: knop werkt als "klaar"
+  longOn = !longOn; stableSince = performance.now(); renderLong();
+  toast(longOn ? 'Lange bon: begin bovenaan en schuif steeds een half scherm omlaag.' : 'Lange bon uit');
+};
+$('longDone').onclick = () => finishLong();
+// klein grijs beeld voor het volgen van de beweging
+function grayOf(canvas) {
+  const m = cv.imread(canvas), g = new cv.Mat(), o = new cv.Mat();
+  cv.cvtColor(m, g, cv.COLOR_RGBA2GRAY);
+  cv.GaussianBlur(g, o, new cv.Size(3, 3), 0);
+  m.delete(); g.delete();
+  return o;
+}
+function captureStrip() {
+  const s = Math.min(1, MAX / Math.max(vid.videoWidth, vid.videoHeight)), c = document.createElement('canvas');
+  c.width = Math.round(vid.videoWidth * s); c.height = Math.round(vid.videoHeight * s);
+  c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+  const q = detectOn(c) || (liveQ ? liveQ.map(p => ({ x: p.x * s, y: p.y * s })) : null);
+  if (!q) { toast('Geen bon in beeld'); return; }
+  const m = cv.imread(c);
+  let w; try { w = ScanCore.warp(m, ScanCore.order(q.map(p => ({ ...p })))); } finally { m.delete(); }
+  const t = document.createElement('canvas'); cv.imshow(t, w);
+  strips.push(w); stripThumbs.push(thumbOf(t));
+  accDy = 0; tracked = 0; capAt = performance.now();
+  waitMove = true; stableSince = performance.now();
+  ov.classList.remove('flash'); void ov.offsetWidth; ov.classList.add('flash');
+  if (navigator.vibrate) navigator.vibrate(30);
+  renderLong();
+}
+function finishLong() {
+  if (!strips.length) return;
+  closeCam(false);
+  let res;
+  try { res = ScanCore.stitch(strips); } catch (e) { toast('Aan elkaar zetten lukte niet.'); resetLong(false); backFromScan(); return; }
+  const n = strips.length, bad = res.joins.filter(j => !j).length;
+  resetLong(false);
+  const c = document.createElement('canvas'); cv.imshow(c, res.mat);
+  src = c; quad = fullQuad(0);
+  if (wMat) wMat.delete();
+  wMat = res.mat; rot = 0; go('vEdit'); renderEdit(); $('ec').parentNode.scrollTop = 0;
+  if (bad) toast(`${bad === 1 ? 'Eén overgang' : bad + ' overgangen'} niet herkend; die stukken staan los onder elkaar. Laat ze de volgende keer meer overlappen.`);
+  else if (n > 1) toast(`${n} stukken aan elkaar gezet`);
+}
+$('torch').onclick = async () => {
+  if (!track) return;
+  try { await track.applyConstraints({ advanced: [{ torch: !torchOn }] }); torchOn = !torchOn; $('torch').setAttribute('aria-pressed', String(torchOn)); }
+  catch (e) { $('camHint').textContent = 'Lampje niet beschikbaar'; }
+};
+$('autoBtn').onclick = () => { autoOn = !autoOn; $('autoBtn').setAttribute('aria-pressed', String(autoOn)); stableSince = performance.now(); };
+$('shutter').onclick = () => capture();
+function drawOverlay(q, ready) {
+  const r = Math.min(2, devicePixelRatio || 1);
+  if (ov.width !== Math.round(ov.clientWidth * r)) { ov.width = Math.round(ov.clientWidth * r); ov.height = Math.round(ov.clientHeight * r); }
+  const x = ov.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, ov.width, ov.height);
+  if (!q || !vid.videoWidth) return;
+  const bw = ov.clientWidth, bh = ov.clientHeight, s = Math.min(bw / vid.videoWidth, bh / vid.videoHeight), ox = (bw - vid.videoWidth * s) / 2, oy = (bh - vid.videoHeight * s) / 2;
+  x.beginPath(); q.forEach((p, i) => { const X = ox + p.x * s, Y = oy + p.y * s; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath();
+  x.fillStyle = ready ? 'rgba(47,116,192,.45)' : 'rgba(47,116,192,.2)'; x.fill();
+  x.lineWidth = 4; x.strokeStyle = '#5b9be0'; x.stroke();
+}
+function loop() {
+  if (!stream) return;
+  if (vid.videoWidth) {
+    const s = Math.min(1, 480 / Math.max(vid.videoWidth, vid.videoHeight));
+    small.width = Math.round(vid.videoWidth * s); small.height = Math.round(vid.videoHeight * s);
+    small.getContext('2d').drawImage(vid, 0, 0, small.width, small.height);
+    const q = detectSmall(small, s), now = performance.now(), diag = Math.hypot(vid.videoWidth, vid.videoHeight);
+    let hint = null;
+    if (longOn) {
+      // bij een lange bon bewegen de hoeken nauwelijks (de bon loopt buiten beeld): volg daarom de inhoud
+      const g = grayOf(small);
+      if (prevGray) {
+        const sh = ScanCore.shiftOf(prevGray, g);
+        if (sh && (sh.score < 0.6 || Math.abs(sh.dy) > g.rows * 0.012 || Math.abs(sh.dx) > g.cols * 0.012)) stableSince = now;
+        // verschuiving sinds het vorige stuk optellen (van beeld tot beeld is betrouwbaarder dan in één keer)
+        if (waitMove && sh) { tracked++; if (sh.score >= 0.6) accDy += sh.dy; else accDy += Math.sign(accDy || -1) * g.rows * 0.15; }
+      }
+      if (waitMove) {
+        const moved = Math.abs(accDy) > g.rows * 0.2 || (!tracked && now - capAt > 2500);
+        if (moved) { waitMove = false; stableSince = now; }
+        else hint = `Stuk ${strips.length} vastgelegd · schuif een half scherm omlaag`;
+      }
+      if (prevGray) prevGray.delete();
+      prevGray = g;
+    }
+    if (q) {
+      const moved = lastQ ? Math.max(...q.map((p, i) => Math.hypot(p.x - lastQ[i].x, p.y - lastQ[i].y))) / diag : 1;
+      if (moved > 0.025) stableSince = now;
+      liveQ = lastQ && moved < 0.025 ? q.map((p, i) => ({ x: (p.x + lastQ[i].x) / 2, y: (p.y + lastQ[i].y) / 2 })) : q;
+      lastQ = q;
+      const held = now - stableSince, ready = autoOn && !waitMove && held > 300;
+      $('camHint').textContent = hint || (ready ? 'Stil houden…' : longOn && strips.length ? `Stuk ${strips.length + 1}` : 'Bon gevonden');
+      drawOverlay(liveQ, ready);
+      if (autoOn && !waitMove && held > 1100) { capture(); if (!stream) return; }
+    } else { lastQ = liveQ = null; stableSince = now; $('camHint').textContent = hint || 'Bon zoeken…'; drawOverlay(null); }
+  }
+  loopT = setTimeout(loop, 180);
+}
+function capture() {
+  if (!stream || !vid.videoWidth) return;
+  if (longOn) { captureStrip(); return; }
+  const s = Math.min(1, MAX / Math.max(vid.videoWidth, vid.videoHeight)), c = document.createElement('canvas');
+  c.width = Math.round(vid.videoWidth * s); c.height = Math.round(vid.videoHeight * s);
+  c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+  const known = liveQ ? liveQ.map(p => ({ x: p.x * s, y: p.y * s })) : null;
+  closeCam(false);
+  startCrop(c, known);
+}
+function backFromScan() { if (addTo) openDoc(addTo); else { go('vDocs'); renderList(); } }
+
+// ---------- Hoeken ----------
+const cc = $('cc'), lp = $('lp');
+let k = 1, drag = -1;
+const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+async function startCrop(canvas, known) {
+  src = canvas; go('vCrop'); $('cropHint').textContent = 'Rand zoeken…';
+  quad = [{x:0,y:0},{x:src.width,y:0},{x:src.width,y:src.height},{x:0,y:src.height}];
+  layoutCrop();
+  try { await cvReady; } catch (e) { return; }
+  const q = detectOn(src) || known;
+  quad = q ? q.map(p => ({...p})) : fullQuad(0.04);
+  $('cropHint').textContent = q ? 'Controleer de hoeken' : 'Sleep de hoeken';
+  drawCrop();
+  // rand duidelijk gevonden: hoekenscherm overslaan (terug via ← in het scanscherm)
+  if (q && q.sure && src === canvas) { toEdit(); toast('Rand gevonden · hoeken aanpassen kan met ←'); }
+}
+function fullQuad(i) { const w = src.width, h = src.height, dx = w * i, dy = h * i; return [{x:dx,y:dy},{x:w-dx,y:dy},{x:w-dx,y:h-dy},{x:dx,y:h-dy}]; }
+function layoutCrop() {
+  if (!src || $('vCrop').hidden) return;
+  const st = $('cst'), maxW = st.clientWidth - 24, maxH = st.clientHeight - 24;
+  k = Math.min(maxW / src.width, maxH / src.height);
+  const cw = src.width * k, ch = src.height * k, r = dpr();
+  cc.style.width = cw + 'px'; cc.style.height = ch + 'px';
+  cc.width = Math.round(cw * r); cc.height = Math.round(ch * r);
+  drawCrop();
+}
+function drawCrop() {
+  const x = cc.getContext('2d'), s = cc.width / src.width, r = dpr();
+  x.setTransform(1,0,0,1,0,0); x.drawImage(src, 0, 0, cc.width, cc.height);
+  x.beginPath(); x.rect(0, 0, cc.width, cc.height); quad.forEach((p, i) => i ? x.lineTo(p.x*s, p.y*s) : x.moveTo(p.x*s, p.y*s)); x.closePath();
+  x.fillStyle = 'rgba(0,0,0,.55)'; x.fill('evenodd');
+  x.beginPath(); quad.forEach((p, i) => i ? x.lineTo(p.x*s, p.y*s) : x.moveTo(p.x*s, p.y*s)); x.closePath();
+  x.lineWidth = 2.5 * r; x.strokeStyle = '#5b9be0'; x.stroke();
+  quad.forEach((p, i) => { x.beginPath(); x.arc(p.x*s, p.y*s, (i === drag ? 15 : 11) * r, 0, 7); x.fillStyle = i === drag ? 'rgba(91,155,224,.35)' : '#fff'; x.fill(); x.lineWidth = 3 * r; x.strokeStyle = '#2f74c0'; x.stroke(); });
+}
+function toSrc(ev) { const b = cc.getBoundingClientRect(); return { x: Math.max(0, Math.min(src.width, (ev.clientX - b.left) / b.width * src.width)), y: Math.max(0, Math.min(src.height, (ev.clientY - b.top) / b.height * src.height)) }; }
+function drawLoupe(p) {
+  lp.hidden = false;
+  const x = lp.getContext('2d'), view = lp.width / (k * 3 * dpr());
+  x.fillStyle = '#000'; x.fillRect(0, 0, lp.width, lp.height);
+  x.drawImage(src, p.x - view/2, p.y - view/2, view, view, 0, 0, lp.width, lp.height);
+  x.strokeStyle = '#5b9be0'; x.lineWidth = 3; x.beginPath(); x.moveTo(lp.width/2, 0); x.lineTo(lp.width/2, lp.height); x.moveTo(0, lp.height/2); x.lineTo(lp.width, lp.height/2); x.stroke();
+  const left = p.x / src.width > 0.5; lp.style.left = left ? '12px' : 'auto'; lp.style.right = left ? 'auto' : '12px';
+}
+cc.addEventListener('pointerdown', ev => {
+  const p = toSrc(ev); let best = -1, bd = 1e9;
+  quad.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.y - p.y) * k; if (d < bd) { bd = d; best = i; } });
+  if (bd > 60) return;
+  drag = best; cc.setPointerCapture(ev.pointerId); ev.preventDefault(); drawCrop(); drawLoupe(quad[drag]);
+});
+cc.addEventListener('pointermove', ev => { if (drag < 0) return; quad[drag] = toSrc(ev); drawCrop(); drawLoupe(quad[drag]); });
+const endDrag = () => { if (drag < 0) return; drag = -1; lp.hidden = true; drawCrop(); };
+cc.addEventListener('pointerup', endDrag); cc.addEventListener('pointercancel', endDrag);
+addEventListener('resize', () => layoutCrop());
+$('cBack').onclick = () => { src = null; backFromScan(); };
+$('cFull').onclick = () => { quad = fullQuad(0); drawCrop(); };
+$('cAuto').onclick = () => { const q = detectOn(src); if (q) { quad = q; drawCrop(); } else toast('Geen bon gevonden; zet de hoeken zelf.'); };
+$('cNext').onclick = () => toEdit();
+function toEdit() {
+  if (!window.cv || !window.cv.Mat) return;
+  const m = cv.imread(src);
+  if (wMat) wMat.delete();
+  try { wMat = ScanCore.warp(m, ScanCore.order(quad.map(p => ({...p})))); } finally { m.delete(); }
+  rot = 0; go('vEdit'); renderEdit(); $('ec').parentNode.scrollTop = 0;
+}
+
+// ---------- Filter ----------
+$('chips').innerHTML = MODES.map(([v, t]) => `<button type="button" class="chip" data-m="${v}" aria-pressed="${v === mode}">${t}</button>`).join('');
+$('chips').addEventListener('click', ev => { const b = ev.target.closest('.chip'); if (!b) return; mode = b.dataset.m; for (const c of $('chips').children) c.setAttribute('aria-pressed', c.dataset.m === mode); renderEdit(); });
+function renderEdit() {
+  let base = wMat; const tmp = [];
+  for (let i = 0; i < rot; i++) { const r = ScanCore.rotate90(base); tmp.push(r); base = r; }
+  const out = ScanCore.enhance(base, mode); cv.imshow($('ec'), out); out.delete(); tmp.forEach(t => t.delete());
+  $('ec').parentNode.classList.toggle('tall', $('ec').height / $('ec').width > 2.5);
+}
+$('eRot').onclick = () => { rot = (rot + 1) % 4; renderEdit(); };
+$('eBack').onclick = () => { go('vCrop'); layoutCrop(); };
+$('eSave').onclick = async () => {
+  const e = $('ec'), c = document.createElement('canvas'); c.width = e.width; c.height = e.height; c.getContext('2d').drawImage(e, 0, 0);
+  if (wMat) { wMat.delete(); wMat = null; } src = null;
+  await addPage(c);
+};
+
+// ---------- Bon (concept) ----------
+const toBlob = (c, q = 0.92) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
+function thumbOf(c) { const t = document.createElement('canvas'), s = Math.min(1, 160 / c.height); t.width = Math.max(1, Math.round(c.width * s)); t.height = Math.max(1, Math.round(c.height * s)); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.75); }
+async function blobToCanvas(b) { const bm = await createImageBitmap(b), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); return c; }
+async function addPage(c) {
+  let d = addTo;
+  if (!d) {
+    d = { id: newId(), created: Date.now(), status: 'concept', pages: [], thumbs: [], f: { mw: me(), datum: '', bedrag: '', bw: '', oms: '', omsAnders: '', bron: 'eigen', animana: '', winkel: '', bonnr: '' }, auto: [] };
+    docs.push(d);
+  }
+  d.pages.push(await toBlob(c)); d.thumbs.push(thumbOf(c));
+  if (d.status !== 'concept') d.status = 'concept';
+  await IDB.put(d);
+  openDoc(d, cur === d);
+  readReceipt(d);
+}
+const FIELDS = ['mw','datum','bedrag','bw','oms','omsAnders','bron','animana','winkel','bonnr'];
+function fillSelects(d) {
+  const names = [...S.medewerkers]; if (d.f.mw && !names.includes(d.f.mw)) names.unshift(d.f.mw);
+  $('mw').innerHTML = '<option value="">Kies…</option>' + names.map(n => `<option>${esc(n)}</option>`).join('');
+  const om = [...S.omschrijvingen]; if (d.f.oms && d.f.oms !== '__anders' && !om.includes(d.f.oms)) om.push(d.f.oms);
+  $('oms').innerHTML = '<option value="">Kies…</option>' + om.map(n => `<option>${esc(n)}</option>`).join('') + '<option value="__anders">Anders…</option>';
+}
+function syncForm() {
+  const anders = $('oms').value === '__anders', kas = $('bron').value === 'kas';
+  $('andersL').hidden = !anders; $('omsL').classList.toggle('full', !anders);
+  $('animanaL').hidden = !kas; $('bronL').classList.toggle('full', !kas);
+}
+function openDoc(d, keepEdits) {
+  cur = d; addTo = null;
+  if (!keepEdits) edited.clear();
+  $('dTitle').textContent = d.status === 'concept' ? 'Concept' : (STATUS[d.status] || STATUS.concept)[0];
+  $('bonId').textContent = d.id;
+  fillSelects(d);
+  for (const id of FIELDS) { $(id).value = d.f[id] || ''; $(id).classList.toggle('auto', (d.auto || []).includes(id)); $(id).classList.remove('miss'); }
+  if (!$('bron').value) $('bron').value = 'eigen';
+  syncForm(); renderThumbs();
+  $('dSend').textContent = d.status === 'concept' ? 'Versturen' : 'Opnieuw versturen';
+  $('dDel').dataset.sure = '';
+  ocrShow(d.ocr || '');
+  go('vDoc');
+}
+function renderThumbs() {
+  $('thumbs').innerHTML = cur.thumbs.map((t, i) => `<button class="th" type="button" data-i="${i}" aria-label="Deel ${i + 1} verwijderen"><img src="${t}" alt=""><i>✕</i></button>`).join('') + '<button class="th plus" type="button" id="addPart" aria-label="Deel toevoegen">+</button>';
+}
+$('thumbs').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b || !cur) return;
+  if (b.id === 'addPart') { collect(); await IDB.put(cur); openSheet(cur); return; }
+  const i = +b.dataset.i;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; toast('Tik nogmaals om dit deel te verwijderen'); setTimeout(() => b.dataset.sure = '', 2500); return; }
+  cur.pages.splice(i, 1); cur.thumbs.splice(i, 1); await IDB.put(cur); renderThumbs();
+});
+function collect() { if (!cur) return; for (const id of FIELDS) cur.f[id] = $(id).value; }
+for (const id of FIELDS) {
+  $(id).addEventListener('input', () => { edited.add(id); $(id).classList.remove('auto', 'miss'); if (cur) cur.auto = (cur.auto || []).filter(x => x !== id); syncForm(); });
+  $(id).addEventListener('change', () => { collect(); if (cur) IDB.put(cur); });
+}
+$('dBack').onclick = async () => { collect(); if (cur) await IDB.put(cur); cur = null; go('vDocs'); renderList(); };
+$('dSave').onclick = async () => { collect(); await IDB.put(cur); toast('Opgeslagen als concept'); cur = null; tab = 'c'; go('vDocs'); renderList(); };
+$('dDel').onclick = async () => {
+  if ($('dDel').dataset.sure !== '1') { $('dDel').dataset.sure = '1'; toast('Tik nogmaals op de prullenbak om deze bon te verwijderen'); setTimeout(() => $('dDel').dataset.sure = '', 3000); return; }
+  docs = docs.filter(x => x !== cur); await IDB.del(cur.id); cur = null; go('vDocs'); renderList();
+};
+$('copyId').onclick = async () => { try { await navigator.clipboard.writeText(cur.id); toast('Bonnummer gekopieerd'); } catch (e) { toast('Kopiëren lukte niet'); } };
+
+// ---------- Automatisch lezen ----------
+function ocrShow(t, cls, retry) { $('ocr').className = cls || ''; $('ocr').innerHTML = esc(t) + (retry ? ' <button type="button" id="ocrRe">Opnieuw lezen</button>' : ''); if (retry) $('ocrRe').onclick = () => readReceipt(cur); }
+function ocrPrompt() {
+  return `Je krijgt een of meer afbeeldingen van ÉÉN kassabon of factuur (lange bonnen in stukken, van boven naar beneden; stukken kunnen overlappen). Lees de bon en antwoord met alleen dit JSON-object:
+{"winkel": string|null, "datum": "YYYY-MM-DD"|null, "tijd": "HH:MM"|null, "totaal": number|null, "betaalwijze": "pin"|"contant"|"creditcard"|"anders"|null, "bonnummer": string|null, "categorie": string|null, "zekerheid": "hoog"|"middel"|"laag"}
+Regels:
+- totaal = het betaalde eindbedrag inclusief btw (bij wisselgeld het te betalen bedrag).
+- betaalwijze: "pin" bij PIN, Maestro, V PAY, debit, betaalpas, contactloos met bankpas, SoftPos; "creditcard" bij Visa/Mastercard/Amex credit; "contant" bij contant, cash, wisselgeld; anders "anders".
+- bonnummer = het bon-, transactie- of ticketnummer van de winkel; niet het filiaal-, kassa- of terminalnummer, tenzij er niets anders is.
+- categorie: kies precies één uit deze lijst als die duidelijk past, anders null: ${JSON.stringify(S.omschrijvingen)}
+- Nederlandse bonnen gebruiken dag-maand-jaar.
+- Verzin niets: onleesbaar of ontbrekend is null.`;
+}
+function sliceForOcr(c) {
+  const out = [], segH = Math.round(c.width * 2), ovl = Math.round(c.width * 0.15);
+  for (let y = 0; y < c.height; y += segH - ovl) {
+    const h = Math.min(segH, c.height - y), t = document.createElement('canvas'), s = Math.min(1, 1600 / Math.max(c.width, h));
+    t.width = Math.round(c.width * s); t.height = Math.round(h * s);
+    t.getContext('2d').drawImage(c, 0, y, c.width, h, 0, 0, t.width, t.height); out.push(t);
+    if (y + h >= c.height) break;
+  }
+  return out;
+}
+let ocrCtl = null;
+async function readReceipt(d) {
+  if (!d || !d.pages.length) return;
+  if (ocrCtl) ocrCtl.abort();
+  const ctl = ocrCtl = new AbortController();
+  if (cur === d) ocrShow('Bon wordt gelezen…');
+  try {
+    const canv = await Promise.all(d.pages.map(blobToCanvas));
+    let parts = canv.flatMap(sliceForOcr), data;
+    if (CFG.ocrUrl) {
+      if (OWN_OCR && !store.get('scan-code')) throw { code: 'no_code' };
+      if (parts.length > 8) parts = [...parts.slice(0, 3), ...parts.slice(-5)]; // kop en onderkant (totaal) houden
+      // samen onder ~4 MB blijven (grens van de serverfunctie)
+      let blobs = [];
+      for (const q of [0.85, 0.7, 0.55]) {
+        blobs = await Promise.all(parts.map(c => toBlob(c, q)));
+        if (blobs.reduce((a, b) => a + b.size, 0) < 4e6) break;
+      }
+      const fd = new FormData();
+      blobs.forEach((b, i) => fd.append('beeld', b, `deel${i + 1}.jpg`));
+      fd.append('categorieen', JSON.stringify(S.omschrijvingen));
+      const headers = { ...(CFG.headers || {}) };
+      if (OWN_OCR) headers['x-toegangscode'] = store.get('scan-code');
+      const r = await fetch(CFG.ocrUrl, { method: 'POST', body: fd, signal: ctl.signal, headers });
+      if (!r.ok) throw { code: r.status === 401 ? (OWN_OCR ? 'bad_code' : 'logged_out') : r.status === 503 ? 'server_setup' : r.status === 429 ? 'rate_limited' : 'http' };
+      data = await r.json();
+    } else {
+      const sample = window.claude && window.claude.use ? await window.claude.use('sample') : null;
+      const lim = sample ? await sample.limits().catch(() => null) : null;
+      if (!sample || !lim || !lim.images) { d.ocr = 'Automatisch lezen is hier niet beschikbaar.'; if (cur === d) ocrShow(d.ocr, 'bad'); return; }
+      parts = parts.slice(0, lim.images.maxCount);
+      data = await sample.json(ocrPrompt(), { images: await Promise.all(parts.map(c => toBlob(c, 0.9))), signal: ctl.signal });
+    }
+    if (ctl !== ocrCtl) return;
+    applyOcr(d, data || {});
+  } catch (e) {
+    if (ctl !== ocrCtl || (e && e.code === 'cancelled')) return;
+    const c = e && e.code;
+    d.ocr = c === 'not_granted' ? 'Automatisch lezen is niet toegestaan.'
+      : c === 'rate_limited' ? 'Even te veel verzoeken; probeer het zo.'
+      : c === 'no_code' ? 'Stel eerst de toegangscode in (Instellingen → Toegangscode) om bonnen automatisch te laten lezen.'
+      : c === 'bad_code' ? 'De toegangscode klopt niet. Pas hem aan bij Instellingen → Toegangscode.'
+      : c === 'server_setup' ? 'Automatisch lezen is op de server nog niet ingesteld (API-sleutel ontbreekt of werkt niet).'
+      : c === 'logged_out' ? 'Je bent uitgelogd. Log opnieuw in op het HR-portal om bonnen automatisch te laten lezen.'
+      : 'Bon kon niet automatisch worden gelezen.';
+    if (cur === d) ocrShow(d.ocr, 'bad', !['not_granted', 'no_code', 'bad_code', 'server_setup', 'logged_out'].includes(c));
+  }
+}
+function applyOcr(d, r) {
+  const set = (id, v) => {
+    if (v == null || v === '') return;
+    if (cur === d && edited.has(id)) return;
+    if (d.f[id] && !(d.auto || []).includes(id)) return;
+    d.f[id] = v; d.auto = [...new Set([...(d.auto || []), id])];
+  };
+  if (r.datum && /^\d{4}-\d{2}-\d{2}$/.test(r.datum)) set('datum', r.datum);
+  if (typeof r.totaal === 'number' && isFinite(r.totaal)) set('bedrag', eur(r.totaal));
+  if (['pin','contant','creditcard','anders'].includes(r.betaalwijze)) set('bw', r.betaalwijze);
+  if (r.winkel) set('winkel', String(r.winkel).slice(0, 80));
+  if (r.bonnummer) set('bonnr', String(r.bonnummer).slice(0, 40));
+  if (r.categorie && S.omschrijvingen.includes(r.categorie)) set('oms', r.categorie);
+  const n = ['datum','totaal','betaalwijze','winkel','bonnummer'].filter(x => r[x] != null && r[x] !== '').length;
+  d.ocr = n ? `Automatisch gelezen; gele velden controleren${r.zekerheid === 'laag' ? ' (slecht leesbaar)' : ''}.` : 'Niets leesbaars gevonden.';
+  IDB.put(d);
+  if (cur === d) {
+    for (const id of FIELDS) if ((d.auto || []).includes(id) && !edited.has(id)) { $(id).value = d.f[id]; $(id).classList.add('auto'); }
+    syncForm(); ocrShow(d.ocr, n && r.zekerheid !== 'laag' ? 'ok' : 'bad', true);
+  }
+}
+
+// ---------- PDF en versturen ----------
+const BW = { pin: 'Pin', contant: 'Contant', creditcard: 'Creditcard', anders: 'Anders' };
+const BRON = { eigen: 'Eigen geld (terugbetalen via Tikkie)', kas: 'Kas van de praktijk', zakelijk: 'Zakelijke pas' };
+function validate() {
+  const need = ['mw', 'datum', 'bedrag', 'bw', 'oms'];
+  if ($('oms').value === '__anders') need.push('omsAnders');
+  if ($('bron').value === 'kas') need.push('animana');
+  const miss = need.filter(id => !$(id).value.trim() || (id === 'bedrag' && parseEur($(id).value) == null));
+  for (const id of need) $(id).classList.toggle('miss', miss.includes(id));
+  if (miss.length) { $(miss[0]).focus(); toast('Vul de rood gemarkeerde velden in.'); return false; }
+  if (!cur.pages.length) { toast('Voeg eerst een scan toe.'); return false; }
+  return true;
+}
+const slug = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
+function fileName(d) { return `${d.id}_${d.f.datum}_${slug(d.f.mw) || 'medewerker'}.pdf`; }
+async function makePdf(d) {
+  const { jsPDF } = window.jspdf, f = d.f, now = new Date();
+  const [y, m, dd] = f.datum.split('-');
+  const oms = f.oms === '__anders' ? f.omsAnders : f.oms;
+  const rows = [
+    ['Medewerker', f.mw], ['Datum bon', `${dd}-${m}-${y}`], ['Bedrag', 'EUR ' + eur(parseEur(f.bedrag))], ['Betaalwijze', BW[f.bw] || ''],
+    ['Omschrijving', oms], ['Betaald uit', BRON[f.bron] || BRON.eigen],
+    f.bron === 'kas' ? ['Animana factuurnr.', f.animana] : null, f.winkel ? ['Winkel', f.winkel] : null, f.bonnr ? ['Nr. op bon', f.bonnr] : null,
+    ['Gescand', `${pad(now.getDate())}-${pad(now.getMonth()+1)}-${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`],
+  ].filter(Boolean);
+  let doc = null;
+  const canv = await Promise.all(d.pages.map(blobToCanvas));
+  canv.forEach((c, idx) => {
+    const s = Math.min(1, 1400 / c.width), t = document.createElement('canvas');
+    t.width = Math.round(c.width * s); t.height = Math.round(c.height * s);
+    const x = t.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, t.width, t.height); x.drawImage(c, 0, 0, t.width, t.height);
+    const W = t.height / t.width > 1.6 ? 100 : 180, imgH = W * t.height / t.width;
+    let head = 0, lines = [];
+    if (idx === 0) { const tmp = new jsPDF({ unit: 'mm' }); tmp.setFontSize(8); lines = rows.map(([a, v]) => [a, tmp.splitTextToSize(String(v || ''), W - 40)]); head = 6 + 9 + lines.reduce((a, [, v]) => a + v.length * 3.6, 0) + 5; }
+    const H = head + imgH, o = H >= W ? 'p' : 'l';
+    if (!doc) doc = new jsPDF({ unit: 'mm', format: [W, H], orientation: o, compress: true }); else doc.addPage([W, H], o);
+    if (idx === 0) {
+      doc.setFillColor(47, 116, 192); doc.rect(0, 0, W, head - 2, 'F');
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(d.id, 6, 12);
+      doc.setFontSize(7); doc.setFont('helvetica', 'normal'); doc.text(S.admin + (canv.length > 1 ? ` · ${canv.length} delen` : ''), W - 6, 12, { align: 'right' });
+      let yy = 19; doc.setFontSize(8);
+      for (const [a, v] of lines) { doc.setTextColor(214, 228, 245); doc.setFont('helvetica', 'normal'); doc.text(a, 6, yy); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.text(v, 38, yy); yy += v.length * 3.6; }
+    }
+    doc.addImage(t.toDataURL('image/jpeg', 0.88), 'JPEG', 0, head, W, imgH, undefined, 'FAST');
+  });
+  doc.setProperties({ title: `${d.id} ${f.mw}`, subject: rows.map(r => r.join(': ')).join(' | '), keywords: d.id, creator: 'Bonnetjesscanner' });
+  return doc.output('blob');
+}
+async function saveFile(blob, name) {
+  const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+  if (dl) { try { await dl.save({ filename: name, data: blob }); } catch (e) { await dl.save({ filename: name, data: new Uint8Array(await blob.arrayBuffer()) }); } return; }
+  if (!inFrame && navigator.canShare) { const f = new File([blob], name, { type: 'application/pdf' }); if (navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: name }); return; } catch (e) { if (e.name === 'AbortError') throw e; } } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$('dSend').onclick = async () => {
+  collect();
+  if (!validate()) return;
+  if (!window.jspdf) { toast('PDF-module laadt nog; probeer het zo.'); return; }
+  const d = cur, btn = $('dSend'); btn.disabled = true;
+  try {
+    const blob = await makePdf(d), name = fileName(d);
+    if (CFG.sendUrl) {
+      const fd = new FormData(); fd.append('pdf', blob, name); fd.append('gegevens', JSON.stringify({ bonnummer: d.id, ...d.f }));
+      const r = await fetch(CFG.sendUrl, { method: 'POST', body: fd, headers: CFG.headers || {} });
+      if (!r.ok) throw new Error('send');
+      d.status = 'verstuurd'; d.sent = Date.now(); await IDB.put(d);
+      toast('Verstuurd naar Basecone'); cur = null; tab = 'v'; go('vDocs'); renderList(); return;
+    }
+    await saveFile(blob, name);
+    d.status = 'klaar'; d.sent = Date.now(); await IDB.put(d);
+    $('sendAddr').textContent = S.basecone || 'Nog niet ingesteld (Instellingen → Basecone e-mailadres)';
+    $('copyAddr').hidden = !S.basecone;
+    $('sendTxt').textContent = `${name} — stuur de PDF als bijlage naar:`;
+    $('sendSheet').hidden = false;
+  } catch (e) { if (!(e && e.name === 'AbortError')) toast('Versturen lukte niet. Probeer het opnieuw.'); }
+  finally { btn.disabled = false; }
+};
+$('copyAddr').onclick = async () => { try { await navigator.clipboard.writeText(S.basecone); toast('Adres gekopieerd'); } catch (e) { toast('Kopiëren lukte niet'); } };
+$('sendDone').onclick = () => { $('sendSheet').hidden = true; cur = null; tab = 'v'; go('vDocs'); renderList(); };
+
+const PROMPT_BUILD = `Bouw een module "Bonnetjes / declaraties" in deze HR-app, op basis van bonnetjesscanner.html (werkend prototype: neem detectie, filters, schermen, opmaak en PDF-opbouw daaruit over). De vormgeving volgt de Basecone-app: witte achtergrond, blauw accent, tabs "Concepten / Verstuurde items", lijst met BON-label, bedrag rechts en statusbadge, blauwe +-knop met keuzevel Camera / Galerij / PDF, onderbalk Documenten / Instellingen. Elk scherm past zonder scrollen op een telefoon; alleen lijsten scrollen.
+
+1. Scannen
+- Live camera (getUserMedia, achtercamera, ideal 3840x2160) met live randdetectie (OpenCV.js @techstark/opencv-js 4.10.0-release.1, lazy laden), automatisch vastleggen na ~1 s stil, knop voor het lampje (applyConstraints torch; Android Chrome en iOS 17.4+; stand zelf bijhouden). Fallback: input type=file capture=environment.
+- Hoeken verslepen met vergrootglas, filters Scan/Kleur/Grijs/Z-W, draaien, meerdere delen per bon. PDF importeren met pdf.js.
+- Is de rand zeker gevonden (alle zijden op een duidelijke rand, geen hoek tegen de fotorand), dan het hoekenscherm overslaan; terug via ←.
+- Lange-bonmodus: camera blijft open, elk stuk wordt na een verschuiving van ~een half scherm en ~1 s stil vanzelf vastgelegd (beweging volgen met matchTemplate op kleine grijze frames), en bij Klaar worden de stukken op dezelfde breedte gezet en op hun overlap aan elkaar gezet (matchTemplate van een tekstrijke strook bovenin elk stuk tegen de onderkant van het vorige).
+
+2. Automatisch lezen
+- Supabase Edge Function "lees-bon": ontvangt de scans (lange bonnen in stukken van max. 1:2) en de lijst omschrijvingen, stuurt ze naar de Claude API (vision, claude-sonnet-5-5, API-sleutel alleen als secret) met de prompt en JSON-vorm uit het prototype (winkel, datum, totaal, betaalwijze, bonnummer, categorie uit de lijst, zekerheid).
+- Alleen lege of nog automatisch ingevulde velden invullen; automatisch gelezen velden geel tot ze zijn aangepast.
+
+3. Bonnummer
+- Oplopend nummer uit de database (sequence per jaar), vorm B26-00042, groot getoond met kopieerknop, voor in de omschrijving van de Tikkie (koppeling in Basecone/Twinfield).
+
+4. Velden
+- Medewerker (keuzelijst, standaard de ingelogde gebruiker), datum, totaalbedrag, betaalwijze, omschrijving (keuzelijst + "Anders…" met vrij veld), betaald uit (eigen geld/Tikkie, kas van de praktijk, zakelijke pas), Animana factuurnummer verplicht bij kas, winkel, nummer op de bon.
+
+5. Beheer (alleen rol admin)
+- Medewerkerslijst, lijst standaardomschrijvingen, Basecone-uploadadres, naam administratie. Opslaan in een tabel instellingen.
+
+6. Versturen en opslag
+- PDF zoals in het prototype (blauwe kop met bonnummer en alle gegevens op pagina 1), bestandsnaam {bonnummer}_{datum}_{medewerker}.pdf.
+- Edge Function "verstuur-bon": slaat de PDF op in private bucket "bonnetjes" ({user_id}/{jaar}/{bonnummer}.pdf), mailt hem via Resend als bijlage naar het Basecone-adres, zet status op verstuurd.
+- Tabel declaraties: alle velden + status (concept/verstuurd/goedgekeurd/afgewezen/uitbetaald), ocr_ruw jsonb, created_at, verstuurd_op. RLS: medewerker alleen eigen rijen, admin alles. Concepten bewaren in de database, niet alleen op het toestel.
+- Admin-overzicht: filters op status, maand en betaald uit, zoeken op bonnummer (Tikkie matchen), CSV-export.
+
+AVG: bewaartermijn 7 jaar; geen publieke buckets. Test op iPhone Safari en Android Chrome.`;
+
+// ---------- Start ----------
+(async () => {
+  loadSettings();
+  docs = (await IDB.all()) || [];
+  renderList();
+})();
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { use, useActionState } from "react";
 import { login, type LoginState } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,8 +9,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 
 const initialState: LoginState = { error: null };
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   const [state, formAction, pending] = useActionState(login, initialState);
+  // Na inloggen terug naar de pagina die om inloggen vroeg (bijv. /bonnetjes).
+  const { next } = use(searchParams);
+  const nextPath = typeof next === "string" ? next : "";
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4">
@@ -21,6 +24,7 @@ export default function LoginPage() {
         </CardHeader>
         <CardContent>
           <form action={formAction} className="flex flex-col gap-4">
+            {nextPath && <input type="hidden" name="next" value={nextPath} />}
             <div className="flex flex-col gap-2">
               <Label htmlFor="email">E-mailadres</Label>
               <Input id="email" name="email" type="email" autoComplete="email" required />

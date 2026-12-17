@@ -68,6 +68,16 @@ De `handle_new_user()`-trigger zet dit automatisch om in een `profiles`-rij.
 3. Build command en output zijn standaard Next.js — geen aanpassingen nodig.
 4. Voeg de Supabase-project-URL toe aan `auth.additional_redirect_urls` (Dashboard → Authentication → URL configuration) zodra het Vercel-domein bekend is.
 
+## 3a. Bonnetjesscanner (`/bonnetjes`)
+
+De scanner is een zelfstandige, schermvullende pagina (`lib/bonnetjes/scanner.html`, dezelfde code als het losse project *Bonnetjes scanner*). `app/bonnetjes/route.ts` toont hem alleen aan ingelogde gebruikers en geeft via `window.SCAN_CONFIG` mee:
+
+- **Medewerkers** uit `employees` (actief, niet verwijderd). Admin/HR zien iedereen, een leidinggevende zichzelf en de eigen directe medewerkers, een medewerker alleen zichzelf. De ingelogde gebruiker wordt standaard als medewerker ingevuld.
+- **Instellingen** (omschrijvingen, Basecone-uploadadres, naam administratie) uit `org_settings` (`category = 'bonnetjes'`, `key = 'instellingen'`). Admin en HR wijzigen ze in de scanner (Instellingen → Beheer); opslaan gaat via `PUT /api/bonnetjes/instellingen` en RLS-policy `admin/hr manage bonnetjes settings` (migratie `00000000000024`).
+- **Bon lezen**: `POST /api/bonnetjes/lees-bon` (alleen ingelogd) stuurt de scans naar de Claude API. Zet `ANTHROPIC_API_KEY` als environment variable (Sensitive) in het Vercel-project.
+
+Wijzig je de scanner in het losse project, kopieer `index.html` dan opnieuw naar `lib/bonnetjes/scanner.html`. Gescande bonnen staan (nog) alleen op het toestel (IndexedDB), niet in Supabase.
+
 ## 4. GitHub
 
 Standaard Git-repository; geen bijzondere CI is vereist voor Fase 1. Voeg vanaf Fase 2 een GitHub Actions-workflow toe die minimaal `npx tsc --noEmit`, `npm run lint` en `npx supabase test db` draait vóór merge.

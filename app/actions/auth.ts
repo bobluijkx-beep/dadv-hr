@@ -20,7 +20,14 @@ export async function login(_prevState: LoginState, formData: FormData): Promise
     return { error: "Inloggen mislukt. Controleer e-mailadres en wachtwoord." };
   }
 
-  redirect("/");
+  redirect(safeNextPath(formData.get("next")));
+}
+
+/** Alleen een pad binnen dit portal, nooit een ander domein (open redirect). */
+function safeNextPath(value: FormDataEntryValue | null) {
+  const next = typeof value === "string" ? value : "";
+  if (!next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return "/";
+  return next;
 }
 
 export async function logout(): Promise<void> {
