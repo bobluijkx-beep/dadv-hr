@@ -56,8 +56,10 @@ async function mailNaarBasecone(to: string, fileName: string, pdf: Buffer, g: Ve
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        // Resend: dezelfde sleutel binnen 24 uur wordt niet nog eens verstuurd
-        "Idempotency-Key": `bon-${g.bonnummer}`,
+        // Resend: dezelfde sleutel binnen 24 uur wordt niet nog eens verstuurd.
+        // Afzender en ontvanger horen erbij, zodat na het aanpassen daarvan een
+        // eerder geweigerde poging niet in Resends cache blijft hangen.
+        "Idempotency-Key": `bon-${g.bonnummer}-${from}-${to}`.slice(0, 256),
       },
       body: JSON.stringify({
         from,
