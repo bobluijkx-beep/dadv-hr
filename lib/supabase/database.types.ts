@@ -666,6 +666,18 @@ export type Database = {
       }
       expense_claims: {
         Row: {
+          animana_invoice_number: string | null
+          basecone_email: string | null
+          basecone_sent_at: string | null
+          claim_number: string | null
+          paid_from: Database["public"]["Enums"]["expense_paid_from"]
+          payment_method: Database["public"]["Enums"]["expense_payment_method"] | null
+          receipt_date: string | null
+          receipt_reference: string | null
+          resend_message_id: string | null
+          send_error: string | null
+          shop_name: string | null
+          submitted_by: string | null
           amount: number
           created_at: string
           description: string
@@ -677,6 +689,18 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          animana_invoice_number?: string | null
+          basecone_email?: string | null
+          basecone_sent_at?: string | null
+          claim_number?: string | null
+          paid_from?: Database["public"]["Enums"]["expense_paid_from"]
+          payment_method?: Database["public"]["Enums"]["expense_payment_method"] | null
+          receipt_date?: string | null
+          receipt_reference?: string | null
+          resend_message_id?: string | null
+          send_error?: string | null
+          shop_name?: string | null
+          submitted_by?: string | null
           amount: number
           created_at?: string
           description: string
@@ -688,6 +712,18 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          animana_invoice_number?: string | null
+          basecone_email?: string | null
+          basecone_sent_at?: string | null
+          claim_number?: string | null
+          paid_from?: Database["public"]["Enums"]["expense_paid_from"]
+          payment_method?: Database["public"]["Enums"]["expense_payment_method"] | null
+          receipt_date?: string | null
+          receipt_reference?: string | null
+          resend_message_id?: string | null
+          send_error?: string | null
+          shop_name?: string | null
+          submitted_by?: string | null
           amount?: number
           created_at?: string
           description?: string
@@ -1402,6 +1438,8 @@ export type Database = {
         | "beoordelingsgesprek"
         | "verzuimdocument"
         | "overig"
+      expense_paid_from: "eigen" | "kas" | "zakelijk"
+      expense_payment_method: "pin" | "contant" | "creditcard" | "anders"
       expense_status: "ingediend" | "goedgekeurd" | "afgewezen" | "betaald"
       gender_type: "man" | "vrouw" | "anders" | "onbekend"
       integration_direction: "inbound" | "outbound"
@@ -1578,6 +1616,8 @@ export const Constants = {
         "verzuimdocument",
         "overig",
       ],
+      expense_paid_from: ["eigen", "kas", "zakelijk"],
+      expense_payment_method: ["pin", "contant", "creditcard", "anders"],
       expense_status: ["ingediend", "goedgekeurd", "afgewezen", "betaald"],
       gender_type: ["man", "vrouw", "anders", "onbekend"],
       integration_direction: ["inbound", "outbound"],

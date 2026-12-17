@@ -591,7 +591,7 @@ let docs = [], cur = null, tab = 'c';
 let src = null, quad = null, wMat = null, rot = 0, mode = 'scan';
 const edited = new Set();
 
-function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600); }
+function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, Math.max(2600, t.length * 55)); }
 const store = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 function today() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
 function nlDate(ts) { const d = new Date(ts); return pad(d.getDate()) + '-' + pad(d.getMonth()+1) + '-' + d.getFullYear(); }
@@ -1258,7 +1258,7 @@ function validate() {
 }
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
 function fileName(d) { return `${d.id}_${d.f.datum}_${slug(d.f.mw) || 'medewerker'}.pdf`; }
-async function makePdf(d) {
+async function makePdf(d, q = 0.88) {
   const { jsPDF } = window.jspdf, f = d.f, now = new Date();
   const [y, m, dd] = f.datum.split('-');
   const oms = f.oms === '__anders' ? f.omsAnders : f.oms;
@@ -1286,7 +1286,7 @@ async function makePdf(d) {
       let yy = 19; doc.setFontSize(8);
       for (const [a, v] of lines) { doc.setTextColor(214, 228, 245); doc.setFont('helvetica', 'normal'); doc.text(a, 6, yy); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.text(v, 38, yy); yy += v.length * 3.6; }
     }
-    doc.addImage(t.toDataURL('image/jpeg', 0.88), 'JPEG', 0, head, W, imgH, undefined, 'FAST');
+    doc.addImage(t.toDataURL('image/jpeg', q), 'JPEG', 0, head, W, imgH, undefined, 'FAST');
   });
   doc.setProperties({ title: `${d.id} ${f.mw}`, subject: rows.map(r => r.join(': ')).join(' | '), keywords: d.id, creator: 'Bonnetjesscanner' });
   return doc.output('blob');
@@ -1303,13 +1303,28 @@ $('dSend').onclick = async () => {
   if (!window.jspdf) { toast('PDF-module laadt nog; probeer het zo.'); return; }
   const d = cur, btn = $('dSend'); btn.disabled = true;
   try {
-    const blob = await makePdf(d), name = fileName(d);
+    let blob = await makePdf(d); const name = fileName(d);
     if (CFG.sendUrl) {
-      const fd = new FormData(); fd.append('pdf', blob, name); fd.append('gegevens', JSON.stringify({ bonnummer: d.id, ...d.f }));
-      const r = await fetch(CFG.sendUrl, { method: 'POST', body: fd, headers: CFG.headers || {} });
-      if (!r.ok) throw new Error('send');
+      // de server neemt max. ~4,4 MB aan: zo nodig de scans sterker comprimeren
+      for (const q of [0.7, 0.55, 0.4]) { if (blob.size <= 4.3e6) break; blob = await makePdf(d, q); }
+      const f = d.f, g = { bonnummer: d.id, mw: f.mw, datum: f.datum, bedrag: parseEur(f.bedrag), bw: f.bw, omschrijving: f.oms === '__anders' ? f.omsAnders : f.oms, bron: f.bron || 'eigen', animana: f.animana || '', winkel: f.winkel || '', bonnr: f.bonnr || '' };
+      const fd = new FormData(); fd.append('pdf', blob, name); fd.append('gegevens', JSON.stringify(g));
+      let r;
+      try { r = await fetch(CFG.sendUrl, { method: 'POST', body: fd, headers: CFG.headers || {} }); }
+      catch (e) { toast('Versturen lukte niet: geen verbinding. De bon blijft als concept bewaard.'); return; }
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        toast(r.status === 401 ? 'Je bent uitgelogd. Log opnieuw in op het HR-portal.'
+          : j.fout === 'geen_basecone' ? 'Het Basecone e-mailadres is nog niet ingesteld (Instellingen).'
+          : j.fout === 'medewerker' ? 'Je kunt alleen bonnen voor jezelf indienen.'
+          : j.fout === 'bonnummer_bestaat' ? 'Dit bonnummer bestaat al voor een andere medewerker.'
+          : j.fout === 'te_groot' ? 'De PDF is te groot. Verwijder een deel of scan opnieuw.'
+          : j.fout === 'mail' ? 'Bon is opgeslagen, maar mailen naar Basecone lukte niet. Probeer het zo opnieuw.'
+          : 'Versturen lukte niet. Probeer het opnieuw.');
+        return;
+      }
       d.status = 'verstuurd'; d.sent = Date.now(); await IDB.put(d);
-      toast('Verstuurd naar Basecone'); cur = null; tab = 'v'; go('vDocs'); renderList(); return;
+      toast('Opgeslagen en verstuurd naar Basecone'); cur = null; tab = 'v'; go('vDocs'); renderList(); return;
     }
     await saveFile(blob, name);
     d.status = 'klaar'; d.sent = Date.now(); await IDB.put(d);

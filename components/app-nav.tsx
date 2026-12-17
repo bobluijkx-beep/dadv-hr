@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, UserRound, Settings, Receipt } from "lucide-react";
+import { LayoutDashboard, Users, UserRound, Settings, Receipt, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/lib/auth/session";
 
@@ -19,6 +19,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ["admin", "hr", "manager", "employee"] },
   { href: "/medewerkers", label: "Medewerkers", icon: Users, roles: ["admin", "hr", "manager"] },
   { href: "/mijn-gegevens", label: "Mijn gegevens", icon: UserRound, roles: ["admin", "hr", "manager", "employee"] },
+  { href: "/declaraties", label: "Declaraties", icon: Wallet, roles: ["admin", "hr", "manager", "employee"] },
   { href: "/bonnetjes", label: "Bonnetjes scannen", icon: Receipt, roles: ["admin", "hr", "manager", "employee"], standalone: true },
   { href: "/instellingen", label: "Instellingen", icon: Settings, roles: ["admin"] },
 ];

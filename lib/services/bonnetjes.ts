@@ -67,30 +67,95 @@ export async function saveBonnetjesSettings(supabase: Client, organizationId: st
 }
 
 /**
- * Namen voor de keuzelijst "Medewerker" in de scanner.
- * admin/hr: alle actieve medewerkers. Anderen: zichzelf, plus (leidinggevende)
- * de eigen directe medewerkers. Wat iemand mag zien bepaalt RLS; hier wordt
- * alleen de eigen leidinggevende weggefilterd, die RLS ook toont.
+ * Medewerkers voor wie deze gebruiker een bon mag indienen (keuzelijst in de
+ * scanner). admin/hr: alle actieve medewerkers; anderen alleen zichzelf — dat
+ * volgt de insert-policies op expense_claims (een leidinggevende mag niet
+ * namens het team declareren).
  */
-export async function getBonnetjesMedewerkers(supabase: Client, profile: Profile) {
-  const { data, error } = await supabase
+export async function getBonnetjesMedewerkerRows(supabase: Client, profile: Profile) {
+  if (!canManageBonnetjes(profile) && !profile.employee_id) return [];
+  let query = supabase
     .from("employees")
-    .select("id, first_name, insertion, last_name, manager_id")
+    .select("id, first_name, insertion, last_name")
     .eq("is_active", true)
     .is("deleted_at", null)
     .order("first_name", { ascending: true })
     .order("last_name", { ascending: true });
+  if (!canManageBonnetjes(profile)) query = query.eq("id", profile.employee_id!);
+  const { data, error } = await query;
   if (error) throw error;
+  return (data ?? []).map((e) => ({ id: e.id, naam: fullName(e) }));
+}
 
-  const rows = (data ?? []).filter(
-    (e) =>
-      canManageBonnetjes(profile) ||
-      e.id === profile.employee_id ||
-      (profile.role === "manager" && e.manager_id === profile.employee_id),
-  );
+export async function getBonnetjesMedewerkers(supabase: Client, profile: Profile) {
+  const rows = await getBonnetjesMedewerkerRows(supabase, profile);
   const self = rows.find((e) => e.id === profile.employee_id);
   return {
-    medewerker: self ? fullName(self) : "",
-    medewerkers: [...new Set(rows.map(fullName))],
+    medewerker: self ? self.naam : "",
+    medewerkers: [...new Set(rows.map((e) => e.naam))],
   };
 }
+
+// ---------------------------------------------------------------------
+// Declaraties (verstuurde bonnen)
+// ---------------------------------------------------------------------
+
+export const RECEIPTS_BUCKET = "receipts";
+
+/** Wat de scanner bij "Versturen" meestuurt (veldnamen van de scanner). */
+export const verstuurSchema = z.object({
+  bonnummer: z.string().regex(/^B\d{6}-[A-Z0-9]{4}$/),
+  mw: z.string().trim().min(1).max(200),
+  datum: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  bedrag: z.number().positive().max(999999.99),
+  bw: z.enum(["pin", "contant", "creditcard", "anders"]),
+  omschrijving: z.string().trim().min(1).max(200),
+  bron: z.enum(["eigen", "kas", "zakelijk"]).catch("eigen"),
+  animana: z.string().trim().max(60).catch(""),
+  winkel: z.string().trim().max(120).catch(""),
+  bonnr: z.string().trim().max(60).catch(""),
+}).refine((v) => v.bron !== "kas" || v.animana !== "", { path: ["animana"] });
+
+export type Verstuur = z.infer<typeof verstuurSchema>;
+
+export const PAID_FROM_LABEL = { eigen: "Eigen geld (Tikkie)", kas: "Kas", zakelijk: "Zakelijke pas" } as const;
+export const PAYMENT_METHOD_LABEL = { pin: "Pin", contant: "Contant", creditcard: "Creditcard", anders: "Anders" } as const;
+
+export type DeclaratieFilters = {
+  maand?: string; // JJJJ-MM
+  status?: string;
+  bron?: string;
+  zoek?: string;
+};
+
+/** Zichtbaarheid bepaalt RLS (admin/hr alles, leidinggevende team, medewerker eigen). */
+export async function listDeclaraties(supabase: Client, filters: DeclaratieFilters = {}) {
+  let query = supabase
+    .from("expense_claims")
+    .select(
+      "id, claim_number, receipt_date, amount, description, paid_from, payment_method, animana_invoice_number, shop_name, receipt_reference, status, basecone_sent_at, send_error, receipt_storage_path, created_at, employee:employees!expense_claims_employee_id_fkey(id, first_name, insertion, last_name)",
+    )
+    .order("receipt_date", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(500);
+
+  if (filters.maand && /^\d{4}-\d{2}$/.test(filters.maand)) {
+    const [y, m] = filters.maand.split("-").map(Number);
+    const next = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+    query = query.gte("receipt_date", `${filters.maand}-01`).lt("receipt_date", next);
+  }
+  if (filters.status && ["ingediend", "goedgekeurd", "afgewezen", "betaald"].includes(filters.status)) {
+    query = query.eq("status", filters.status as "ingediend");
+  }
+  if (filters.bron && ["eigen", "kas", "zakelijk"].includes(filters.bron)) {
+    query = query.eq("paid_from", filters.bron as "eigen");
+  }
+  const zoek = filters.zoek?.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  if (zoek) query = query.ilike("claim_number", `%${zoek}%`);
+
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []).map((r) => ({ ...r, medewerker: r.employee ? fullName(r.employee) : "" }));
+}
+
+export type Declaratie = Awaited<ReturnType<typeof listDeclaraties>>[number];

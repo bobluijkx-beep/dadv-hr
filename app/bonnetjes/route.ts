@@ -44,6 +44,7 @@ export async function GET(request: NextRequest) {
     portalUrl: "/",
     ocrUrl: "/api/bonnetjes/lees-bon",
     settingsUrl: "/api/bonnetjes/instellingen",
+    sendUrl: "/api/bonnetjes/versturen",
     settings,
     medewerker,
     medewerkers,
