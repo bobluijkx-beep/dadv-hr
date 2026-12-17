@@ -77,6 +77,7 @@ De scanner is een zelfstandige, schermvullende pagina (`lib/bonnetjes/scanner.ht
 - **Bon lezen**: `POST /api/bonnetjes/lees-bon` (alleen ingelogd) stuurt de scans naar de Claude API. Zet `ANTHROPIC_API_KEY` als environment variable (Sensitive) in het Vercel-project.
 
 - **Versturen**: `POST /api/bonnetjes/versturen` zet de PDF in de private bucket `receipts` (`{employee_id}/{jaar}/{bonnummer}.pdf`), maakt een rij in `expense_claims` (bonnummer = `claim_number`, zoals op de PDF en in de Tikkie) en mailt de PDF via Resend (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`) naar het Basecone-adres. Verzendstatus (`basecone_sent_at`, `send_error`) wordt met de service-role client bijgewerkt. Opnieuw versturen van hetzelfde bonnummer maakt geen dubbele declaratie. Migratie `00000000000025`.
+- **Soorten** (migratie `00000000000026`): *voorgeschoten* (Tikkie; bedrag en omschrijving verplicht), *kas* (boekingsnummer verplicht) en *nog niet betaald* (factuur, geen extra vragen). Een geïmporteerde PDF gaat als origineel mee (`source_format = 'pdf'`); bij voorgeschoten/kas met een voorblad met bonnummer en gegevens.
 - **Overzicht**: `/declaraties` (zichtbaarheid via RLS), PDF openen via `/api/bonnetjes/pdf/[id]` (signed URL), CSV via `/api/bonnetjes/export`.
 
 Wijzig je de scanner in het losse project, kopieer `index.html` dan opnieuw naar `lib/bonnetjes/scanner.html`. Concepten (nog niet verstuurde bonnen) staan alleen op het toestel (IndexedDB).

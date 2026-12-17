@@ -19,7 +19,7 @@ const STATUS_LABEL: Record<string, string> = {
   betaald: "Betaald",
 };
 
-const euro = (n: number) => `€ ${n.toFixed(2).replace(".", ",")}`;
+const euro = (n: number | null) => (n == null ? "—" : `€ ${Number(n).toFixed(2).replace(".", ",")}`);
 const nlDatum = (iso: string | null) => (iso ? iso.split("-").reverse().join("-") : "—");
 
 export default async function DeclaratiesPage({ searchParams }: { searchParams: SearchParams }) {
@@ -34,7 +34,7 @@ export default async function DeclaratiesPage({ searchParams }: { searchParams: 
 
   const supabase = await createClient();
   const rows = await listDeclaraties(supabase, filters);
-  const totaal = rows.reduce((a, r) => a + Number(r.amount), 0);
+  const totaal = rows.reduce((a, r) => a + Number(r.amount ?? 0), 0);
 
   const exportQs = new URLSearchParams(
     Object.entries(filters).filter((e): e is [string, string] => typeof e[1] === "string"),
@@ -137,13 +137,13 @@ export default async function DeclaratiesPage({ searchParams }: { searchParams: 
                   <TableCell>{nlDatum(r.receipt_date)}</TableCell>
                   <TableCell>{r.medewerker || "—"}</TableCell>
                   <TableCell>
-                    {r.description}
+                    {r.description || (r.source_format === "pdf" ? "Factuur (PDF)" : "—")}
                     {r.paid_from === "kas" && r.animana_invoice_number && (
-                      <span className="block text-xs text-muted-foreground">Animana {r.animana_invoice_number}</span>
+                      <span className="block text-xs text-muted-foreground">Boekingsnr. {r.animana_invoice_number}</span>
                     )}
                   </TableCell>
                   <TableCell>{PAID_FROM_LABEL[r.paid_from]}</TableCell>
-                  <TableCell className="text-right tabular-nums">{euro(Number(r.amount))}</TableCell>
+                  <TableCell className="text-right tabular-nums">{euro(r.amount)}</TableCell>
                   <TableCell>
                     {r.basecone_sent_at ? (
                       <Badge variant="default">Verstuurd</Badge>

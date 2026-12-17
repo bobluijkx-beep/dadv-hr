@@ -102,23 +102,40 @@ export async function getBonnetjesMedewerkers(supabase: Client, profile: Profile
 
 export const RECEIPTS_BUCKET = "receipts";
 
-/** Wat de scanner bij "Versturen" meestuurt (veldnamen van de scanner). */
-export const verstuurSchema = z.object({
-  bonnummer: z.string().regex(/^B\d{6}-[A-Z0-9]{4}$/),
-  mw: z.string().trim().min(1).max(200),
-  datum: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  bedrag: z.number().positive().max(999999.99),
-  bw: z.enum(["pin", "contant", "creditcard", "anders"]),
-  omschrijving: z.string().trim().min(1).max(200),
-  bron: z.enum(["eigen", "kas", "zakelijk"]).catch("eigen"),
-  animana: z.string().trim().max(60).catch(""),
-  winkel: z.string().trim().max(120).catch(""),
-  bonnr: z.string().trim().max(60).catch(""),
-}).refine((v) => v.bron !== "kas" || v.animana !== "", { path: ["animana"] });
+/**
+ * Wat de scanner bij "Versturen" meestuurt (veldnamen van de scanner).
+ * Per betaalwijze verplicht:
+ *   eigen (voorgeschoten, Tikkie): bedrag en omschrijving
+ *   kas: boekingsnummer (animana)
+ *   onbetaald (factuur, later via Twinfield): niets
+ * Overige velden zijn optioneel: Basecone leest de bon/factuur zelf.
+ */
+const optioneleTekst = (max: number) => z.string().trim().max(max).catch("");
+export const verstuurSchema = z
+  .object({
+    bonnummer: z.string().regex(/^B\d{6}-[A-Z0-9]{4}$/),
+    mw: optioneleTekst(200),
+    bron: z.enum(["eigen", "kas", "onbetaald"]),
+    bron_formaat: z.enum(["scan", "pdf"]).catch("scan"),
+    datum: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).catch(""),
+    bedrag: z.number().positive().max(999999.99).nullable().catch(null),
+    bw: z.enum(["pin", "contant", "creditcard", "anders", ""]).catch(""),
+    omschrijving: optioneleTekst(200),
+    animana: optioneleTekst(60),
+    winkel: optioneleTekst(120),
+    bonnr: optioneleTekst(60),
+  })
+  .refine((v) => v.bron !== "eigen" || (v.bedrag !== null && v.omschrijving !== ""), { path: ["bedrag"] })
+  .refine((v) => v.bron !== "kas" || v.animana !== "", { path: ["animana"] });
 
 export type Verstuur = z.infer<typeof verstuurSchema>;
 
-export const PAID_FROM_LABEL = { eigen: "Eigen geld (Tikkie)", kas: "Kas", zakelijk: "Zakelijke pas" } as const;
+export const PAID_FROM_LABEL = {
+  eigen: "Voorgeschoten (Tikkie)",
+  kas: "Kas praktijk",
+  onbetaald: "Nog niet betaald",
+  zakelijk: "Zakelijke pas",
+} as const;
 export const PAYMENT_METHOD_LABEL = { pin: "Pin", contant: "Contant", creditcard: "Creditcard", anders: "Anders" } as const;
 
 export type DeclaratieFilters = {
@@ -133,7 +150,7 @@ export async function listDeclaraties(supabase: Client, filters: DeclaratieFilte
   let query = supabase
     .from("expense_claims")
     .select(
-      "id, claim_number, receipt_date, amount, description, paid_from, payment_method, animana_invoice_number, shop_name, receipt_reference, status, basecone_sent_at, send_error, receipt_storage_path, created_at, employee:employees!expense_claims_employee_id_fkey(id, first_name, insertion, last_name)",
+      "id, claim_number, receipt_date, amount, description, paid_from, source_format, payment_method, animana_invoice_number, shop_name, receipt_reference, status, basecone_sent_at, send_error, receipt_storage_path, created_at, employee:employees!expense_claims_employee_id_fkey(id, first_name, insertion, last_name)",
     )
     .order("receipt_date", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false })
@@ -147,7 +164,7 @@ export async function listDeclaraties(supabase: Client, filters: DeclaratieFilte
   if (filters.status && ["ingediend", "goedgekeurd", "afgewezen", "betaald"].includes(filters.status)) {
     query = query.eq("status", filters.status as "ingediend");
   }
-  if (filters.bron && ["eigen", "kas", "zakelijk"].includes(filters.bron)) {
+  if (filters.bron && ["eigen", "kas", "onbetaald", "zakelijk"].includes(filters.bron)) {
     query = query.eq("paid_from", filters.bron as "eigen");
   }
   const zoek = filters.zoek?.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");

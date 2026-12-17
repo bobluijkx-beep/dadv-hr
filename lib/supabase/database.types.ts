@@ -666,6 +666,7 @@ export type Database = {
       }
       expense_claims: {
         Row: {
+          source_format: string
           animana_invoice_number: string | null
           basecone_email: string | null
           basecone_sent_at: string | null
@@ -678,9 +679,9 @@ export type Database = {
           send_error: string | null
           shop_name: string | null
           submitted_by: string | null
-          amount: number
+          amount: number | null
           created_at: string
-          description: string
+          description: string | null
           employee_id: string
           id: string
           payment_date: string | null
@@ -689,6 +690,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          source_format?: string
           animana_invoice_number?: string | null
           basecone_email?: string | null
           basecone_sent_at?: string | null
@@ -701,9 +703,9 @@ export type Database = {
           send_error?: string | null
           shop_name?: string | null
           submitted_by?: string | null
-          amount: number
+          amount?: number | null
           created_at?: string
-          description: string
+          description?: string | null
           employee_id: string
           id?: string
           payment_date?: string | null
@@ -712,6 +714,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          source_format?: string
           animana_invoice_number?: string | null
           basecone_email?: string | null
           basecone_sent_at?: string | null
@@ -724,9 +727,9 @@ export type Database = {
           send_error?: string | null
           shop_name?: string | null
           submitted_by?: string | null
-          amount?: number
+          amount?: number | null
           created_at?: string
-          description?: string
+          description?: string | null
           employee_id?: string
           id?: string
           payment_date?: string | null
@@ -1438,7 +1441,7 @@ export type Database = {
         | "beoordelingsgesprek"
         | "verzuimdocument"
         | "overig"
-      expense_paid_from: "eigen" | "kas" | "zakelijk"
+      expense_paid_from: "eigen" | "kas" | "zakelijk" | "onbetaald"
       expense_payment_method: "pin" | "contant" | "creditcard" | "anders"
       expense_status: "ingediend" | "goedgekeurd" | "afgewezen" | "betaald"
       gender_type: "man" | "vrouw" | "anders" | "onbekend"
@@ -1616,7 +1619,7 @@ export const Constants = {
         "verzuimdocument",
         "overig",
       ],
-      expense_paid_from: ["eigen", "kas", "zakelijk"],
+      expense_paid_from: ["eigen", "kas", "zakelijk", "onbetaald"],
       expense_payment_method: ["pin", "contant", "creditcard", "anders"],
       expense_status: ["ingediend", "goedgekeurd", "afgewezen", "betaald"],
       gender_type: ["man", "vrouw", "anders", "onbekend"],

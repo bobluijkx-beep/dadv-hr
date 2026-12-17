@@ -11,7 +11,6 @@ import {
   getBonnetjesMedewerkerRows,
   getBonnetjesSettings,
   verstuurSchema,
-  PAID_FROM_LABEL,
   PAYMENT_METHOD_LABEL,
   type Verstuur,
 } from "@/lib/services/bonnetjes";
@@ -28,25 +27,32 @@ const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const euro = (n: number) => n.toFixed(2).replace(".", ",");
 const nlDatum = (iso: string) => iso.split("-").reverse().join("-");
+const SOORT = {
+  eigen: "Voorgeschoten (Tikkie)",
+  kas: "Betaald uit kas",
+  onbetaald: "Factuur, nog te betalen",
+} as const;
 
 async function mailNaarBasecone(to: string, fileName: string, pdf: Buffer, g: Verstuur, admin: string) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM_EMAIL;
   if (!apiKey || !from) return { ok: false as const, id: null, error: "Resend is niet geconfigureerd." };
 
-  const rijen: [string, string][] = [
-    ["Bonnummer", g.bonnummer],
-    ["Medewerker", g.mw],
-    ["Datum bon", nlDatum(g.datum)],
-    ["Bedrag", `EUR ${euro(g.bedrag)}`],
-    ["Betaalwijze", PAYMENT_METHOD_LABEL[g.bw]],
-    ["Omschrijving", g.omschrijving],
-    ["Betaald uit", PAID_FROM_LABEL[g.bron]],
-    ...(g.bron === "kas" ? ([["Animana factuurnr.", g.animana]] as [string, string][]) : []),
-    ...(g.winkel ? ([["Winkel", g.winkel]] as [string, string][]) : []),
-    ...(g.bonnr ? ([["Nr. op bon", g.bonnr]] as [string, string][]) : []),
-  ];
-  const html = `<p>Bon van ${esc(admin)}, PDF in de bijlage.</p><table>${rijen
+  const rijen = (
+    [
+      ["Bonnummer", g.bonnummer],
+      ["Betaling", SOORT[g.bron]],
+      ["Medewerker", g.mw],
+      ["Boekingsnr. kas", g.bron === "kas" ? g.animana : ""],
+      ["Bedrag", g.bedrag !== null ? `EUR ${euro(g.bedrag)}` : ""],
+      ["Datum bon", g.datum ? nlDatum(g.datum) : ""],
+      ["Omschrijving", g.omschrijving],
+      ["Betaalwijze", g.bw ? PAYMENT_METHOD_LABEL[g.bw] : ""],
+      ["Winkel", g.winkel],
+      ["Nr. op bon", g.bonnr],
+    ] as [string, string][]
+  ).filter(([, v]) => v);
+  const html = `<p>${esc(SOORT[g.bron])} van ${esc(admin)}, PDF in de bijlage.</p><table>${rijen
     .map(([k, v]) => `<tr><td style="padding:2px 12px 2px 0;color:#555">${esc(k)}</td><td><strong>${esc(v)}</strong></td></tr>`)
     .join("")}</table>`;
 
@@ -64,7 +70,16 @@ async function mailNaarBasecone(to: string, fileName: string, pdf: Buffer, g: Ve
       body: JSON.stringify({
         from,
         to,
-        subject: `${g.bonnummer} · ${g.mw} · EUR ${euro(g.bedrag)} · ${g.omschrijving}`,
+        subject: [
+          g.bonnummer,
+          SOORT[g.bron],
+          g.mw,
+          g.bedrag !== null ? `EUR ${euro(g.bedrag)}` : "",
+          g.bron === "kas" ? `boeking ${g.animana}` : "",
+          g.omschrijving,
+        ]
+          .filter(Boolean)
+          .join(" · "),
         html,
         attachments: [{ filename: fileName, content: pdf.toString("base64") }],
       }),
@@ -113,13 +128,18 @@ export async function POST(request: Request) {
   ]);
   if (!settings.basecone) return json(409, { fout: "geen_basecone" });
 
-  // Naam uit de scanner -> medewerker waarvoor deze gebruiker mag indienen
-  const matches = medewerkers.filter((m) => m.naam === g.mw);
+  // Naam uit de scanner -> medewerker waarvoor deze gebruiker mag indienen.
+  // Geen naam meegestuurd: de ingelogde medewerker zelf.
+  const matches = g.mw
+    ? medewerkers.filter((m) => m.naam === g.mw)
+    : medewerkers.filter((m) => m.id === profile.employee_id);
   if (matches.length !== 1) return json(403, { fout: "medewerker" });
   const employeeId = matches[0].id;
+  g.mw = matches[0].naam;
 
-  const fileName = `${g.bonnummer}_${g.datum}.pdf`;
-  const path = `${employeeId}/${g.datum.slice(0, 4)}/${g.bonnummer}.pdf`;
+  const jaar = (g.datum || new Date().toISOString()).slice(0, 4);
+  const fileName = `${g.bonnummer}${g.datum ? "_" + g.datum : ""}.pdf`;
+  const path = `${employeeId}/${jaar}/${g.bonnummer}.pdf`;
 
   // Bestaat dit bonnummer al (herhaalde verzending)?
   const { data: bestaand, error: zoekFout } = await supabase
@@ -151,10 +171,11 @@ export async function POST(request: Request) {
         employee_id: employeeId,
         claim_number: g.bonnummer,
         amount: g.bedrag,
-        description: g.omschrijving,
-        receipt_date: g.datum,
-        payment_method: g.bw,
+        description: g.omschrijving || null,
+        receipt_date: g.datum || null,
+        payment_method: g.bw || null,
         paid_from: g.bron,
+        source_format: g.bron_formaat,
         animana_invoice_number: g.bron === "kas" ? g.animana : null,
         shop_name: g.winkel || null,
         receipt_reference: g.bonnr || null,

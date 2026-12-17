@@ -81,11 +81,11 @@ pre{margin:0;white-space:pre-wrap;font-size:13px;background:var(--soft);border-r
 <section class="view" id="vSet" hidden>
   <div class="top"><span></span><h1>Instellingen</h1><span></span></div>
   <div class="rows">
-    <h2>Op dit toestel</h2>
+    <h2 id="devHead2">Op dit toestel</h2>
     <button class="row" type="button" data-open="me" id="meRow"><b>Mijn naam</b><span id="sMe">Kies…</span></button>
     <button class="row" type="button" data-open="code" id="codeRow" hidden><b>Toegangscode</b><span id="sCode">Niet ingesteld</span></button>
     <h2 data-beheer>Beheer</h2>
-    <button class="row" type="button" data-open="medewerkers"><b>Medewerkers</b><span id="sMw"></span></button>
+    <button class="row" type="button" data-open="medewerkers" data-beheer><b>Medewerkers</b><span id="sMw"></span></button>
     <button class="row" type="button" data-open="omschrijvingen" data-beheer><b>Omschrijvingen</b><span id="sOm"></span></button>
     <button class="row" type="button" data-open="basecone" data-beheer><b>Basecone e-mailadres</b><span id="sBc">Niet ingesteld</span></button>
     <button class="row" type="button" data-open="admin" data-beheer><b>Naam administratie</b><span id="sAd"></span></button>
@@ -176,6 +176,14 @@ form .full{grid-column:1/-1}
 form input,form select{min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px;width:100%;color:var(--ink)}
 form .auto{border-color:#f0c64a;background:light-dark(#fffbea,#2a2410)}
 form .miss{border-color:var(--red)}
+.pay{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:500}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{min-height:56px;padding:6px 4px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);font-size:15px;font-weight:600;color:var(--ink);display:grid;align-content:center;gap:1px;line-height:1.15}
+.seg button small{font-size:12px;font-weight:400;color:var(--mut)}
+.seg button[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
+.seg button[aria-pressed=true] small{color:#dce9f8}
+.seg.miss button{border-color:var(--red)}
+.note{margin:4px 0 0;font-size:14px;color:var(--mut)}
 .foot{flex:none;display:grid;grid-template-columns:1fr 1.4fr;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 </style>
 <section class="view" id="vDoc" hidden>
@@ -184,16 +192,18 @@ form .miss{border-color:var(--red)}
   <div class="thumbs" id="thumbs"></div>
   <div id="ocr"></div>
   <form id="meta" autocomplete="off" novalidate>
-    <label>Medewerker<select id="mw"></select></label>
-    <label>Datum bon<input id="datum" type="date"></label>
-    <label>Totaalbedrag €<input id="bedrag" inputmode="decimal" placeholder="0,00"></label>
-    <label>Betaalwijze<select id="bw"><option value="">Kies…</option><option value="pin">Pin</option><option value="contant">Contant</option><option value="creditcard">Creditcard</option><option value="anders">Anders</option></select></label>
+    <div class="full pay" role="group" aria-labelledby="payQ"><span id="payQ">Hoe is dit betaald?</span>
+      <div class="seg" id="paySeg"><button type="button" data-bron="eigen">Voorgeschoten<small>terug via Tikkie</small></button><button type="button" data-bron="kas">Kas praktijk<small>boekingsnr. nodig</small></button><button type="button" data-bron="onbetaald">Nog niet betaald<small>factuur</small></button></div>
+    </div>
+    <input type="hidden" id="bron">
+    <label id="mwL" class="full">Medewerker<select id="mw"></select></label>
+    <label id="animanaL" class="full">Boekingsnummer kas<input id="animana" inputmode="numeric" placeholder="Uit Animana"></label>
+    <label id="bedragL">Bedrag €<input id="bedrag" inputmode="decimal" placeholder="0,00"></label>
+    <label id="datumL">Datum<input id="datum" type="date"></label>
     <label id="omsL" class="full">Omschrijving<select id="oms"></select></label>
     <label id="andersL" hidden>Welke?<input id="omsAnders" placeholder="Omschrijving"></label>
-    <label id="bronL" class="full">Betaald uit<select id="bron"><option value="eigen">Eigen geld (Tikkie)</option><option value="kas">Kas van de praktijk</option><option value="zakelijk">Zakelijke pas</option></select></label>
-    <label id="animanaL" hidden>Animana factuurnr.<input id="animana" inputmode="numeric" placeholder="Na invoer inkoopbon"></label>
-    <label>Winkel<input id="winkel" placeholder="Naam op bon"></label>
-    <label>Nr. op bon<input id="bonnr" placeholder="Transactienr."></label>
+    <p id="payNote" class="full note"></p>
+    <input type="hidden" id="bw"><input type="hidden" id="winkel"><input type="hidden" id="bonnr">
   </form>
   <div class="foot"><button class="btn" type="button" id="dSave">Opslaan</button><button class="btn pri" type="button" id="dSend">Versturen</button></div>
 </section>
@@ -216,9 +226,9 @@ form .miss{border-color:var(--red)}
   <div class="sheet" role="dialog" aria-label="Bon toevoegen">
     <div class="hd"><small>Geselecteerde administratie</small><div id="sheetAdmin">Dierenarts aan de Vliet</div></div>
     <div class="opts">
-      <button type="button" id="optCam"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><rect x="4" y="9" width="40" height="30"/><path d="M9 14h5"/><circle cx="26" cy="24" r="7"/></svg>Camera</button>
-      <label for="lib"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><rect x="5" y="8" width="38" height="32"/><circle cx="15" cy="17" r="3"/><path d="M8 35l11-12 8 8 5-5 8 9"/></svg>Galerij</label>
-      <label for="pdfIn"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 4h18l8 8v32H12z"/><path d="M30 4v8h8"/><path d="M18 25h12M18 31h12M18 19h6"/></svg>PDF</label>
+      <button type="button" id="optCam"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><rect x="4" y="9" width="40" height="30"/><path d="M9 14h5"/><circle cx="26" cy="24" r="7"/></svg>Bon scannen</button>
+      <label for="lib"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><rect x="5" y="8" width="38" height="32"/><circle cx="15" cy="17" r="3"/><path d="M8 35l11-12 8 8 5-5 8 9"/></svg>Foto kiezen</label>
+      <label for="pdfIn"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 4h18l8 8v32H12z"/><path d="M30 4v8h8"/><path d="M18 25h12M18 31h12M18 19h6"/></svg>PDF of factuur</label>
     </div>
   </div>
 </div>
@@ -662,7 +672,8 @@ function renderSettings() {
   $('sMw').textContent = S.medewerkers.length ? S.medewerkers.length + (PORTAL ? ' uit HR-portal' : ' namen') : 'Nog leeg';
   if (PORTAL) {
     document.querySelectorAll('[data-beheer]').forEach(e => e.hidden = !CFG.kanBeheren);
-    $('meRow').disabled = !!CFG.medewerker;
+    // inloggen per medewerker: de eigen naam hoeft niet meer gekozen te worden
+    $('devHead2').hidden = $('meRow').hidden = true;
     $('devHead').hidden = $('promptRow').hidden = true;
     if (CFG.portalUrl) { $('portalRow').href = CFG.portalUrl; $('portalRow').hidden = false; }
   }
@@ -682,7 +693,7 @@ $('tabC').onclick = () => { tab = 'c'; renderList(); };
 $('tabV').onclick = () => { tab = 'v'; renderList(); };
 
 const STATUS = { concept: ['Concept', '#9aa1a8'], klaar: ['PDF klaar', 'var(--amber)'], verstuurd: ['Verstuurd', 'var(--green)'] };
-const BRONK = { eigen: 'TIKKIE', kas: 'KAS', zakelijk: 'ZAKELIJK' };
+const BRONK = { eigen: 'TIKKIE', kas: 'KAS', onbetaald: 'TE BETALEN', zakelijk: 'ZAKELIJK' };
 function docTitle(d) { const f = d.f || {}; return (f.oms === '__anders' ? f.omsAnders : f.oms) || f.winkel || ('Bon ' + nlDate(d.created)); }
 function renderList() {
   $('tabC').setAttribute('aria-selected', tab === 'c'); $('tabV').setAttribute('aria-selected', tab === 'v');
@@ -693,7 +704,7 @@ function renderList() {
   }
   $('list').innerHTML = rows.map(d => {
     const f = d.f || {}, [st, col] = STATUS[d.status] || STATUS.concept, b = parseEur(f.bedrag);
-    return `<button class="item" type="button" data-id="${esc(d.id)}"><span class="t"><span class="pill">BON</span><span>${esc(docTitle(d))}</span></span><span class="amt">${b != null ? '€ ' + eur(b) : ''}</span><span class="sub">${esc(d.id)} · ${d.status === 'concept' ? 'gescand' : 'aangeleverd'}: ${nlDate(d.sent || d.created)}</span><span></span><span class="gray">${BRONK[f.bron] || 'TIKKIE'}</span><span class="badge" style="--c:${col}">${st}</span></button>`;
+    return `<button class="item" type="button" data-id="${esc(d.id)}"><span class="t"><span class="pill">${d.orig ? 'PDF' : 'BON'}</span><span>${esc(docTitle(d))}</span></span><span class="amt">${b != null ? '€ ' + eur(b) : ''}</span><span class="sub">${esc(d.id)} · ${d.status === 'concept' ? 'gescand' : 'aangeleverd'}: ${nlDate(d.sent || d.created)}</span><span></span><span class="gray">${BRONK[f.bron] || 'NOG KIEZEN'}</span><span class="badge" style="--c:${col}">${st}</span></button>`;
   }).join('');
 }
 $('list').addEventListener('click', e => { const b = e.target.closest('.item'); if (b) openDoc(docs.find(d => d.id === b.dataset.id)); });
@@ -842,8 +853,11 @@ $('pdfIn').addEventListener('change', async e => {
       await pg.render({ canvasContext: x, viewport: vp }).promise;
       canvases.push(c);
     }
-    for (const c of canvases) await addPage(c);
-    if (pdf.numPages > 10) toast('Alleen de eerste 10 pagina\u2019s zijn toegevoegd.');
+    // alle pagina's in dezelfde bon; bij een nieuwe bon gaat het originele bestand mee naar Basecone
+    const isNew = !addTo; let d = addTo;
+    for (let i = 0; i < canvases.length; i++) { addTo = d; d = await addPage(canvases[i], { pdf: true, read: i === canvases.length - 1 }); }
+    if (isNew) { d.orig = new Blob([await f.arrayBuffer()], { type: 'application/pdf' }); await IDB.put(d); }
+    if (pdf.numPages > 10) toast('Alleen de eerste 10 pagina\u2019s worden getoond; de hele PDF gaat mee.');
   } catch (err) { toast('Deze PDF kon niet worden gelezen.'); }
 });
 
@@ -1089,17 +1103,21 @@ $('eSave').onclick = async () => {
 const toBlob = (c, q = 0.92) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
 function thumbOf(c) { const t = document.createElement('canvas'), s = Math.min(1, 160 / c.height); t.width = Math.max(1, Math.round(c.width * s)); t.height = Math.max(1, Math.round(c.height * s)); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.75); }
 async function blobToCanvas(b) { const bm = await createImageBitmap(b), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); return c; }
-async function addPage(c) {
+// opts.read = false: (nog) niet automatisch lezen; opts.pdf: de pagina komt uit een geïmporteerde PDF
+async function addPage(c, opts = {}) {
   let d = addTo;
   if (!d) {
-    d = { id: newId(), created: Date.now(), status: 'concept', pages: [], thumbs: [], f: { mw: me(), datum: '', bedrag: '', bw: '', oms: '', omsAnders: '', bron: 'eigen', animana: '', winkel: '', bonnr: '' }, auto: [] };
+    d = { id: newId(), created: Date.now(), status: 'concept', pages: [], thumbs: [], f: { mw: me(), datum: '', bedrag: '', bw: '', oms: '', omsAnders: '', bron: '', animana: '', winkel: '', bonnr: '' }, auto: [] };
     docs.push(d);
   }
+  // een scan erbij: het originele PDF-bestand klopt dan niet meer met de bon
+  if (!opts.pdf) d.orig = null;
   d.pages.push(await toBlob(c)); d.thumbs.push(thumbOf(c));
   if (d.status !== 'concept') d.status = 'concept';
   await IDB.put(d);
   openDoc(d, cur === d);
-  readReceipt(d);
+  if (opts.read !== false) readReceipt(d);
+  return d;
 }
 const FIELDS = ['mw','datum','bedrag','bw','oms','omsAnders','bron','animana','winkel','bonnr'];
 function fillSelects(d) {
@@ -1108,11 +1126,32 @@ function fillSelects(d) {
   const om = [...S.omschrijvingen]; if (d.f.oms && d.f.oms !== '__anders' && !om.includes(d.f.oms)) om.push(d.f.oms);
   $('oms').innerHTML = '<option value="">Kies…</option>' + om.map(n => `<option>${esc(n)}</option>`).join('') + '<option value="__anders">Anders…</option>';
 }
+// Per betaalwijze alleen de vragen die nodig zijn:
+//   eigen (voorgeschoten): bedrag + omschrijving verplicht, bonnummer voor de Tikkie
+//   kas: boekingsnummer verplicht
+//   onbetaald (factuur): niets; Basecone leest de factuur zelf
+const PAY_NOTE = {
+  '': 'Kies eerst hoe dit betaald is.',
+  eigen: 'Zet het bonnummer hierboven in de omschrijving van je Tikkie.',
+  kas: 'Neem het boekingsnummer over uit Animana.',
+  onbetaald: 'Geen gegevens nodig: Basecone leest de factuur en hij wordt later via Twinfield betaald.',
+};
+function soloMw() { return PORTAL && !!CFG.medewerker && S.medewerkers.length <= 1; }
 function syncForm() {
-  const anders = $('oms').value === '__anders', kas = $('bron').value === 'kas';
-  $('andersL').hidden = !anders; $('omsL').classList.toggle('full', !anders);
-  $('animanaL').hidden = !kas; $('bronL').classList.toggle('full', !kas);
+  const b = $('bron').value, anders = $('oms').value === '__anders', open = b === 'eigen' || b === 'kas';
+  for (const x of $('paySeg').children) x.setAttribute('aria-pressed', x.dataset.bron === b);
+  $('mwL').hidden = !b || soloMw();
+  $('animanaL').hidden = b !== 'kas';
+  $('bedragL').hidden = $('datumL').hidden = $('omsL').hidden = !open;
+  $('andersL').hidden = !open || !anders; $('omsL').classList.toggle('full', !anders);
+  $('bonId').parentNode.hidden = b !== 'eigen';
+  $('payNote').textContent = PAY_NOTE[b] || PAY_NOTE[''];
 }
+$('paySeg').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn) return;
+  $('bron').value = btn.dataset.bron; $('paySeg').classList.remove('miss');
+  $('bron').dispatchEvent(new Event('input')); $('bron').dispatchEvent(new Event('change'));
+});
 function openDoc(d, keepEdits) {
   cur = d; addTo = null;
   if (!keepEdits) edited.clear();
@@ -1120,7 +1159,9 @@ function openDoc(d, keepEdits) {
   $('bonId').textContent = d.id;
   fillSelects(d);
   for (const id of FIELDS) { $(id).value = d.f[id] || ''; $(id).classList.toggle('auto', (d.auto || []).includes(id)); $(id).classList.remove('miss'); }
-  if (!$('bron').value) $('bron').value = 'eigen';
+  if (!['eigen', 'kas', 'onbetaald'].includes($('bron').value)) $('bron').value = '';
+  if (!$('mw').value && soloMw()) $('mw').value = CFG.medewerker;
+  $('paySeg').classList.remove('miss');
   syncForm(); renderThumbs();
   $('dSend').textContent = d.status === 'concept' ? 'Versturen' : 'Opnieuw versturen';
   $('dDel').dataset.sure = '';
@@ -1135,7 +1176,7 @@ $('thumbs').addEventListener('click', async e => {
   if (b.id === 'addPart') { collect(); await IDB.put(cur); openSheet(cur); return; }
   const i = +b.dataset.i;
   if (b.dataset.sure !== '1') { b.dataset.sure = '1'; toast('Tik nogmaals om dit deel te verwijderen'); setTimeout(() => b.dataset.sure = '', 2500); return; }
-  cur.pages.splice(i, 1); cur.thumbs.splice(i, 1); await IDB.put(cur); renderThumbs();
+  cur.pages.splice(i, 1); cur.thumbs.splice(i, 1); cur.orig = null; await IDB.put(cur); renderThumbs();
 });
 function collect() { if (!cur) return; for (const id of FIELDS) cur.f[id] = $(id).value; }
 for (const id of FIELDS) {
@@ -1245,29 +1286,39 @@ function applyOcr(d, r) {
 
 // ---------- PDF en versturen ----------
 const BW = { pin: 'Pin', contant: 'Contant', creditcard: 'Creditcard', anders: 'Anders' };
-const BRON = { eigen: 'Eigen geld (terugbetalen via Tikkie)', kas: 'Kas van de praktijk', zakelijk: 'Zakelijke pas' };
+const BRON = { eigen: 'Voorgeschoten (terugbetalen via Tikkie)', kas: 'Kas van de praktijk', onbetaald: 'Nog niet betaald (via Twinfield)', zakelijk: 'Zakelijke pas' };
 function validate() {
-  const need = ['mw', 'datum', 'bedrag', 'bw', 'oms'];
-  if ($('oms').value === '__anders') need.push('omsAnders');
-  if ($('bron').value === 'kas') need.push('animana');
+  const b = $('bron').value, need = [];
+  if (!b) { $('paySeg').classList.add('miss'); $('paySeg').scrollIntoView({ block: 'nearest' }); toast('Kies hoe dit betaald is.'); return false; }
+  if (!$('mwL').hidden) need.push('mw');
+  if (b === 'eigen') { need.push('bedrag', 'oms'); if ($('oms').value === '__anders') need.push('omsAnders'); }
+  if (b === 'kas') need.push('animana');
+  const badAmt = b !== 'onbetaald' && $('bedrag').value.trim() && parseEur($('bedrag').value) == null;
   const miss = need.filter(id => !$(id).value.trim() || (id === 'bedrag' && parseEur($(id).value) == null));
-  for (const id of need) $(id).classList.toggle('miss', miss.includes(id));
+  if (badAmt && !miss.includes('bedrag')) miss.push('bedrag');
+  for (const id of FIELDS) $(id).classList.toggle('miss', miss.includes(id));
   if (miss.length) { $(miss[0]).focus(); toast('Vul de rood gemarkeerde velden in.'); return false; }
   if (!cur.pages.length) { toast('Voeg eerst een scan toe.'); return false; }
   return true;
 }
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
-function fileName(d) { return `${d.id}_${d.f.datum}_${slug(d.f.mw) || 'medewerker'}.pdf`; }
-async function makePdf(d, q = 0.88) {
-  const { jsPDF } = window.jspdf, f = d.f, now = new Date();
-  const [y, m, dd] = f.datum.split('-');
+function fileName(d) { return `${d.id}_${d.f.datum || today()}_${slug(d.f.mw || '') || 'medewerker'}.pdf`; }
+// Gegevens voor de kop van de PDF: alleen wat bij deze betaalwijze hoort en is ingevuld
+function pdfRows(d) {
+  const f = d.f, now = new Date(), b = f.bron, open = b === 'eigen' || b === 'kas', amt = parseEur(f.bedrag);
   const oms = f.oms === '__anders' ? f.omsAnders : f.oms;
-  const rows = [
-    ['Medewerker', f.mw], ['Datum bon', `${dd}-${m}-${y}`], ['Bedrag', 'EUR ' + eur(parseEur(f.bedrag))], ['Betaalwijze', BW[f.bw] || ''],
-    ['Omschrijving', oms], ['Betaald uit', BRON[f.bron] || BRON.eigen],
-    f.bron === 'kas' ? ['Animana factuurnr.', f.animana] : null, f.winkel ? ['Winkel', f.winkel] : null, f.bonnr ? ['Nr. op bon', f.bonnr] : null,
-    ['Gescand', `${pad(now.getDate())}-${pad(now.getMonth()+1)}-${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`],
+  return [
+    f.mw ? ['Medewerker', f.mw] : null, ['Betaling', BRON[b] || ''],
+    b === 'kas' ? ['Boekingsnr. kas', f.animana] : null,
+    open && amt != null ? ['Bedrag', 'EUR ' + eur(amt)] : null,
+    open && f.datum ? ['Datum bon', f.datum.split('-').reverse().join('-')] : null,
+    open && oms ? ['Omschrijving', oms] : null,
+    ['Aangeleverd', `${pad(now.getDate())}-${pad(now.getMonth()+1)}-${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`],
   ].filter(Boolean);
+}
+async function makePdf(d, q = 0.88) {
+  const { jsPDF } = window.jspdf, f = d.f;
+  const rows = pdfRows(d);
   let doc = null;
   const canv = await Promise.all(d.pages.map(blobToCanvas));
   canv.forEach((c, idx) => {
@@ -1291,6 +1342,42 @@ async function makePdf(d, q = 0.88) {
   doc.setProperties({ title: `${d.id} ${f.mw}`, subject: rows.map(r => r.join(': ')).join(' | '), keywords: d.id, creator: 'Bonnetjesscanner' });
   return doc.output('blob');
 }
+// Geïmporteerde PDF (factuur): het originele bestand gaat mee, zodat Basecone de
+// tekst kan lezen. Nog niet betaald: ongewijzigd. Voorgeschoten/kas: met een
+// voorblad met bonnummer en gegevens (pdf-lib), voor de koppeling met Tikkie/kas.
+let pdflibP = null;
+function loadPdfLib() {
+  if (!pdflibP) pdflibP = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
+    s.onload = () => res(window.PDFLib); s.onerror = () => { pdflibP = null; rej(new Error('pdf-lib')); };
+    document.body.appendChild(s);
+  });
+  return pdflibP;
+}
+function coverPdf(d) {
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' }), rows = pdfRows(d);
+  doc.setFillColor(47, 116, 192); doc.rect(0, 0, 210, 30 + rows.length * 7, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.text(d.id, 14, 18);
+  doc.setFontSize(9); doc.setFont('helvetica', 'normal'); doc.text(S.admin, 196, 18, { align: 'right' });
+  let y = 30; doc.setFontSize(11);
+  for (const [a, v] of rows) { doc.setTextColor(214, 228, 245); doc.setFont('helvetica', 'normal'); doc.text(a, 14, y); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.text(doc.splitTextToSize(String(v || ''), 130)[0] || '', 60, y); y += 7; }
+  doc.setTextColor(90, 90, 90); doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text('Voorblad bij de bijgevoegde factuur/bon (volgende pagina’s).', 14, y + 10);
+  return doc.output('arraybuffer');
+}
+async function buildPdf(d, q = 0.88) {
+  if (d.orig) {
+    if (d.f.bron === 'onbetaald') return d.orig;
+    try {
+      const { PDFDocument } = await loadPdfLib();
+      const out = await PDFDocument.load(coverPdf(d));
+      const src = await PDFDocument.load(await d.orig.arrayBuffer(), { ignoreEncryption: true });
+      (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p));
+      return new Blob([await out.save()], { type: 'application/pdf' });
+    } catch (e) { /* bijv. beveiligde PDF: dan als scan van de pagina's */ }
+  }
+  return makePdf(d, q);
+}
 async function saveFile(blob, name) {
   const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
   if (dl) { try { await dl.save({ filename: name, data: blob }); } catch (e) { await dl.save({ filename: name, data: new Uint8Array(await blob.arrayBuffer()) }); } return; }
@@ -1303,11 +1390,14 @@ $('dSend').onclick = async () => {
   if (!window.jspdf) { toast('PDF-module laadt nog; probeer het zo.'); return; }
   const d = cur, btn = $('dSend'); btn.disabled = true;
   try {
-    let blob = await makePdf(d); const name = fileName(d);
+    let blob = await buildPdf(d), origineel = !!d.orig; const name = fileName(d);
     if (CFG.sendUrl) {
       // de server neemt max. ~4,4 MB aan: zo nodig de scans sterker comprimeren
-      for (const q of [0.7, 0.55, 0.4]) { if (blob.size <= 4.3e6) break; blob = await makePdf(d, q); }
-      const f = d.f, g = { bonnummer: d.id, mw: f.mw, datum: f.datum, bedrag: parseEur(f.bedrag), bw: f.bw, omschrijving: f.oms === '__anders' ? f.omsAnders : f.oms, bron: f.bron || 'eigen', animana: f.animana || '', winkel: f.winkel || '', bonnr: f.bonnr || '' };
+      for (const q of [0.7, 0.55, 0.4]) { if (blob.size <= 4.3e6) break; blob = await makePdf(d, q); origineel = false; }
+      const f = d.f, open = f.bron === 'eigen' || f.bron === 'kas';
+      const g = { bonnummer: d.id, mw: f.mw || '', bron: f.bron, bron_formaat: origineel ? 'pdf' : 'scan',
+        datum: open ? f.datum || '' : '', bedrag: open ? parseEur(f.bedrag) : null, omschrijving: open ? (f.oms === '__anders' ? f.omsAnders : f.oms) || '' : '',
+        animana: f.bron === 'kas' ? f.animana || '' : '', bw: f.bw || '', winkel: f.winkel || '', bonnr: f.bonnr || '' };
       const fd = new FormData(); fd.append('pdf', blob, name); fd.append('gegevens', JSON.stringify(g));
       let r;
       try { r = await fetch(CFG.sendUrl, { method: 'POST', body: fd, headers: CFG.headers || {} }); }

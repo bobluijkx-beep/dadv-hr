@@ -23,26 +23,27 @@ export async function GET(request: NextRequest) {
     if (/^[=+\-@]/.test(s)) s = "'" + s; // geen formules in Excel
     return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const kop = ["Bonnummer", "Datum bon", "Medewerker", "Omschrijving", "Bedrag", "Betaalwijze", "Betaald uit", "Animana factuurnr.", "Winkel", "Nr. op bon", "Status", "Naar Basecone"];
+  const kop = ["Bonnummer", "Datum bon", "Medewerker", "Omschrijving", "Bedrag", "Betaalwijze", "Betaald uit", "Boekingsnr. kas", "Winkel", "Nr. op bon", "Aangeleverd als", "Status", "Naar Basecone"];
   const lijnen = rows.map((r) =>
     [
       r.claim_number,
       r.receipt_date,
       r.medewerker,
       r.description,
-      Number(r.amount).toFixed(2).replace(".", ","),
+      r.amount == null ? "" : Number(r.amount).toFixed(2).replace(".", ","),
       r.payment_method ? PAYMENT_METHOD_LABEL[r.payment_method] : "",
       PAID_FROM_LABEL[r.paid_from],
       r.animana_invoice_number,
       r.shop_name,
       r.receipt_reference,
+      r.source_format === "pdf" ? "PDF" : "Scan",
       r.status,
       r.basecone_sent_at ? r.basecone_sent_at.slice(0, 16).replace("T", " ") : r.send_error ? "mislukt" : "",
     ]
       .map(cel)
       .join(";"),
   );
-  const csv = "﻿" + [kop.join(";"), ...lijnen].join("\r\n");
+  const csv = "\uFEFF" + [kop.join(";"), ...lijnen].join("\r\n");
   const naam = `declaraties${sp.get("maand") ? "-" + sp.get("maand") : ""}.csv`.replace(/[^a-z0-9.-]/gi, "");
   return new Response(csv, {
     headers: {
