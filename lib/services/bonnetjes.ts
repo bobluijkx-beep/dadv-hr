@@ -113,7 +113,7 @@ export const RECEIPTS_BUCKET = "receipts";
 const optioneleTekst = (max: number) => z.string().trim().max(max).catch("");
 export const verstuurSchema = z
   .object({
-    bonnummer: z.string().regex(/^B\d{6}-[A-Z0-9]{4}$/),
+    bonnummer: z.string().regex(/^B-\d{4}-\d{4,6}$/),
     mw: optioneleTekst(200),
     bron: z.enum(["eigen", "kas", "onbetaald"]),
     bron_formaat: z.enum(["scan", "pdf"]).catch("scan"),

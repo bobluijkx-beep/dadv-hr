@@ -664,6 +664,36 @@ export type Database = {
           },
         ]
       }
+      bonnetjes_nummers: {
+        Row: {
+          claim_number: string
+          created_at: string
+          jaar: number
+          lokaal_id: string
+          organization_id: string
+          reserved_by: string
+          volgnummer: number
+        }
+        Insert: {
+          claim_number: string
+          created_at?: string
+          jaar: number
+          lokaal_id: string
+          organization_id: string
+          reserved_by: string
+          volgnummer: number
+        }
+        Update: {
+          claim_number?: string
+          created_at?: string
+          jaar?: number
+          lokaal_id?: string
+          organization_id?: string
+          reserved_by?: string
+          volgnummer?: number
+        }
+        Relationships: []
+      }
       expense_claims: {
         Row: {
           source_format: string
@@ -1384,6 +1414,10 @@ export type Database = {
       }
     }
     Functions: {
+      reserveer_bonnummer: {
+        Args: { p_lokaal_id: string }
+        Returns: string
+      }
       approve_leave_request: {
         Args: { p_request_id: string }
         Returns: undefined

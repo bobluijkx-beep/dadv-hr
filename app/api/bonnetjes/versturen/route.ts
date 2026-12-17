@@ -137,7 +137,20 @@ export async function POST(request: Request) {
   const employeeId = matches[0].id;
   g.mw = matches[0].naam;
 
-  const jaar = (g.datum || new Date().toISOString()).slice(0, 4);
+  // Het bonnummer moet door deze gebruiker zijn aangevraagd (route /nummer)
+  const { data: reservering, error: nummerFout } = await supabase
+    .from("bonnetjes_nummers")
+    .select("claim_number")
+    .eq("claim_number", g.bonnummer)
+    .eq("reserved_by", profile.id)
+    .maybeSingle();
+  if (nummerFout) {
+    console.error("versturen nummer:", nummerFout);
+    return json(500, { fout: "opslaan" });
+  }
+  if (!reservering) return json(409, { fout: "nummer" });
+
+  const jaar = g.bonnummer.slice(2, 6);
   const fileName = `${g.bonnummer}${g.datum ? "_" + g.datum : ""}.pdf`;
   const path = `${employeeId}/${jaar}/${g.bonnummer}.pdf`;
 

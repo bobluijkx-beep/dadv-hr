@@ -188,7 +188,7 @@ form .miss{border-color:var(--red)}
 </style>
 <section class="view" id="vDoc" hidden>
   <div class="top"><button class="ib" type="button" id="dBack" aria-label="Terug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="dTitle">Bon</h1><button class="ib" type="button" id="dDel" aria-label="Verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>
-  <div class="idrow"><b id="bonId">–</b><small>Bonnummer: zet dit in de omschrijving van de Tikkie</small><button class="btn" type="button" id="copyId" style="min-height:40px;padding:0 12px">Kopieer</button></div>
+  <div class="idrow"><b id="bonId">–</b><small id="bonIdTxt">Bonnummer: zet dit in de omschrijving van de Tikkie</small><button class="btn" type="button" id="copyId" style="min-height:40px;padding:0 12px">Kopieer</button></div>
   <div class="thumbs" id="thumbs"></div>
   <div id="ocr"></div>
   <form id="meta" autocomplete="off" novalidate>
@@ -197,7 +197,7 @@ form .miss{border-color:var(--red)}
     </div>
     <input type="hidden" id="bron">
     <label id="mwL" class="full">Medewerker<select id="mw"></select></label>
-    <label id="animanaL" class="full">Boekingsnummer kas<input id="animana" inputmode="numeric" placeholder="Uit Animana"></label>
+    <label id="animanaL" class="full">Boekingsnummer kas (Animana)<input id="animana" autocapitalize="characters" autocomplete="off" placeholder="P-2026-XXXX"></label>
     <label id="bedragL">Bedrag €<input id="bedrag" inputmode="decimal" placeholder="0,00"></label>
     <label id="datumL">Datum<input id="datum" type="date"></label>
     <label id="omsL" class="full">Omschrijving<select id="oms"></select></label>
@@ -234,7 +234,7 @@ form .miss{border-color:var(--red)}
 </div>
 <div class="shade" id="sendSheet" hidden>
   <div class="sheet" role="dialog" aria-label="Versturen">
-    <div class="hd"><small>PDF opgeslagen</small><div>Mail hem naar Basecone</div></div>
+    <div class="hd"><small id="sendSub">PDF opgeslagen</small><div id="sendHead">Mail hem naar Basecone</div></div>
     <div class="pane" style="display:grid;gap:12px">
       <p id="sendTxt">Stuur de PDF als bijlage naar:</p>
       <div class="big" id="sendAddr"></div>
@@ -704,7 +704,7 @@ function renderList() {
   }
   $('list').innerHTML = rows.map(d => {
     const f = d.f || {}, [st, col] = STATUS[d.status] || STATUS.concept, b = parseEur(f.bedrag);
-    return `<button class="item" type="button" data-id="${esc(d.id)}"><span class="t"><span class="pill">${d.orig ? 'PDF' : 'BON'}</span><span>${esc(docTitle(d))}</span></span><span class="amt">${b != null ? '€ ' + eur(b) : ''}</span><span class="sub">${esc(d.id)} · ${d.status === 'concept' ? 'gescand' : 'aangeleverd'}: ${nlDate(d.sent || d.created)}</span><span></span><span class="gray">${BRONK[f.bron] || 'NOG KIEZEN'}</span><span class="badge" style="--c:${col}">${st}</span></button>`;
+    return `<button class="item" type="button" data-id="${esc(d.id)}"><span class="t"><span class="pill">${d.orig ? 'PDF' : 'BON'}</span><span>${esc(docTitle(d))}</span></span><span class="amt">${b != null ? '€ ' + eur(b) : ''}</span><span class="sub">${bonNr(d) ? esc(bonNr(d)) + ' · ' : ''}${d.status === 'concept' ? 'gescand' : 'aangeleverd'}: ${nlDate(d.sent || d.created)}</span><span></span><span class="gray">${BRONK[f.bron] || 'NOG KIEZEN'}</span><span class="badge" style="--c:${col}">${st}</span></button>`;
   }).join('');
 }
 $('list').addEventListener('click', e => { const b = e.target.closest('.item'); if (b) openDoc(docs.find(d => d.id === b.dataset.id)); });
@@ -1132,7 +1132,7 @@ function fillSelects(d) {
 //   onbetaald (factuur): niets; Basecone leest de factuur zelf
 const PAY_NOTE = {
   '': 'Kies eerst hoe dit betaald is.',
-  eigen: 'Zet het bonnummer hierboven in de omschrijving van je Tikkie.',
+  eigen: PORTAL ? 'Na versturen krijg je het bonnummer voor in de omschrijving van je Tikkie.' : 'Zet het bonnummer hierboven in de omschrijving van je Tikkie.',
   kas: 'Neem het boekingsnummer over uit Animana.',
   onbetaald: 'Geen gegevens nodig: Basecone leest de factuur en hij wordt later via Twinfield betaald.',
 };
@@ -1156,7 +1156,11 @@ function openDoc(d, keepEdits) {
   cur = d; addTo = null;
   if (!keepEdits) edited.clear();
   $('dTitle').textContent = d.status === 'concept' ? 'Concept' : (STATUS[d.status] || STATUS.concept)[0];
-  $('bonId').textContent = d.id;
+  const nr = bonNr(d);
+  $('bonId').textContent = nr || '–'; $('copyId').hidden = !nr;
+  $('bonIdTxt').textContent = nr ? 'Bonnummer: zet dit in de omschrijving van de Tikkie'
+    : 'Je krijgt het bonnummer bij versturen; zet het daarna in de omschrijving van je Tikkie.';
+  $('animana').placeholder = `P-${new Date().getFullYear()}-XXXX`;
   fillSelects(d);
   for (const id of FIELDS) { $(id).value = d.f[id] || ''; $(id).classList.toggle('auto', (d.auto || []).includes(id)); $(id).classList.remove('miss'); }
   if (!['eigen', 'kas', 'onbetaald'].includes($('bron').value)) $('bron').value = '';
@@ -1189,7 +1193,7 @@ $('dDel').onclick = async () => {
   if ($('dDel').dataset.sure !== '1') { $('dDel').dataset.sure = '1'; toast('Tik nogmaals op de prullenbak om deze bon te verwijderen'); setTimeout(() => $('dDel').dataset.sure = '', 3000); return; }
   docs = docs.filter(x => x !== cur); await IDB.del(cur.id); cur = null; go('vDocs'); renderList();
 };
-$('copyId').onclick = async () => { try { await navigator.clipboard.writeText(cur.id); toast('Bonnummer gekopieerd'); } catch (e) { toast('Kopiëren lukte niet'); } };
+$('copyId').onclick = async () => { try { await navigator.clipboard.writeText(bonNr(cur)); toast('Bonnummer gekopieerd'); } catch (e) { toast('Kopiëren lukte niet'); } };
 
 // ---------- Automatisch lezen ----------
 function ocrShow(t, cls, retry) { $('ocr').className = cls || ''; $('ocr').innerHTML = esc(t) + (retry ? ' <button type="button" id="ocrRe">Opnieuw lezen</button>' : ''); if (retry) $('ocrRe').onclick = () => readReceipt(cur); }
@@ -1302,7 +1306,10 @@ function validate() {
   return true;
 }
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
-function fileName(d) { return `${d.id}_${d.f.datum || today()}_${slug(d.f.mw || '') || 'medewerker'}.pdf`; }
+// Bonnummer: in het portal B-<jaar>-<volgnummer> van de server (bij versturen),
+// los (zonder portal) het lokale id
+function bonNr(d) { return d.nr || (PORTAL ? '' : d.id); }
+function fileName(d) { return `${bonNr(d) || d.id}_${d.f.datum || today()}_${slug(d.f.mw || '') || 'medewerker'}.pdf`; }
 // Gegevens voor de kop van de PDF: alleen wat bij deze betaalwijze hoort en is ingevuld
 function pdfRows(d) {
   const f = d.f, now = new Date(), b = f.bron, open = b === 'eigen' || b === 'kas', amt = parseEur(f.bedrag);
@@ -1332,14 +1339,14 @@ async function makePdf(d, q = 0.88) {
     if (!doc) doc = new jsPDF({ unit: 'mm', format: [W, H], orientation: o, compress: true }); else doc.addPage([W, H], o);
     if (idx === 0) {
       doc.setFillColor(47, 116, 192); doc.rect(0, 0, W, head - 2, 'F');
-      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(d.id, 6, 12);
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(bonNr(d) || d.id, 6, 12);
       doc.setFontSize(7); doc.setFont('helvetica', 'normal'); doc.text(S.admin + (canv.length > 1 ? ` · ${canv.length} delen` : ''), W - 6, 12, { align: 'right' });
       let yy = 19; doc.setFontSize(8);
       for (const [a, v] of lines) { doc.setTextColor(214, 228, 245); doc.setFont('helvetica', 'normal'); doc.text(a, 6, yy); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.text(v, 38, yy); yy += v.length * 3.6; }
     }
     doc.addImage(t.toDataURL('image/jpeg', q), 'JPEG', 0, head, W, imgH, undefined, 'FAST');
   });
-  doc.setProperties({ title: `${d.id} ${f.mw}`, subject: rows.map(r => r.join(': ')).join(' | '), keywords: d.id, creator: 'Bonnetjesscanner' });
+  doc.setProperties({ title: `${bonNr(d) || d.id} ${f.mw || ''}`, subject: rows.map(r => r.join(': ')).join(' | '), keywords: bonNr(d) || d.id, creator: 'Bonnetjesscanner' });
   return doc.output('blob');
 }
 // Geïmporteerde PDF (factuur): het originele bestand gaat mee, zodat Basecone de
@@ -1358,7 +1365,7 @@ function loadPdfLib() {
 function coverPdf(d) {
   const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' }), rows = pdfRows(d);
   doc.setFillColor(47, 116, 192); doc.rect(0, 0, 210, 30 + rows.length * 7, 'F');
-  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.text(d.id, 14, 18);
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.text(bonNr(d) || d.id, 14, 18);
   doc.setFontSize(9); doc.setFont('helvetica', 'normal'); doc.text(S.admin, 196, 18, { align: 'right' });
   let y = 30; doc.setFontSize(11);
   for (const [a, v] of rows) { doc.setTextColor(214, 228, 245); doc.setFont('helvetica', 'normal'); doc.text(a, 14, y); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.text(doc.splitTextToSize(String(v || ''), 130)[0] || '', 60, y); y += 7; }
@@ -1390,12 +1397,23 @@ $('dSend').onclick = async () => {
   if (!window.jspdf) { toast('PDF-module laadt nog; probeer het zo.'); return; }
   const d = cur, btn = $('dSend'); btn.disabled = true;
   try {
+    // portal: eerst het doorlopende bonnummer ophalen (zelfde concept = zelfde nummer)
+    if (CFG.nummerUrl && !d.nr) {
+      let r;
+      try { r = await fetch(CFG.nummerUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: d.id }) }); }
+      catch (e) { toast('Versturen lukte niet: geen verbinding. De bon blijft als concept bewaard.'); return; }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.bonnummer) { toast(r.status === 401 ? 'Je bent uitgelogd. Log opnieuw in op het HR-portal.' : 'Er kon geen bonnummer worden aangemaakt. Probeer het opnieuw.'); return; }
+      d.nr = j.bonnummer; await IDB.put(d);
+      $('bonId').textContent = d.nr; $('copyId').hidden = false;
+      $('bonIdTxt').textContent = 'Bonnummer: zet dit in de omschrijving van de Tikkie';
+    }
     let blob = await buildPdf(d), origineel = !!d.orig; const name = fileName(d);
     if (CFG.sendUrl) {
       // de server neemt max. ~4,4 MB aan: zo nodig de scans sterker comprimeren
       for (const q of [0.7, 0.55, 0.4]) { if (blob.size <= 4.3e6) break; blob = await makePdf(d, q); origineel = false; }
       const f = d.f, open = f.bron === 'eigen' || f.bron === 'kas';
-      const g = { bonnummer: d.id, mw: f.mw || '', bron: f.bron, bron_formaat: origineel ? 'pdf' : 'scan',
+      const g = { bonnummer: d.nr || d.id, mw: f.mw || '', bron: f.bron, bron_formaat: origineel ? 'pdf' : 'scan',
         datum: open ? f.datum || '' : '', bedrag: open ? parseEur(f.bedrag) : null, omschrijving: open ? (f.oms === '__anders' ? f.omsAnders : f.oms) || '' : '',
         animana: f.bron === 'kas' ? f.animana || '' : '', bw: f.bw || '', winkel: f.winkel || '', bonnr: f.bonnr || '' };
       const fd = new FormData(); fd.append('pdf', blob, name); fd.append('gegevens', JSON.stringify(g));
@@ -1408,13 +1426,21 @@ $('dSend').onclick = async () => {
           : j.fout === 'geen_basecone' ? 'Het Basecone e-mailadres is nog niet ingesteld (Instellingen).'
           : j.fout === 'medewerker' ? 'Je kunt alleen bonnen voor jezelf indienen.'
           : j.fout === 'bonnummer_bestaat' ? 'Dit bonnummer bestaat al voor een andere medewerker.'
+          : j.fout === 'nummer' ? 'Het bonnummer is niet bekend. Probeer het opnieuw.'
           : j.fout === 'te_groot' ? 'De PDF is te groot. Verwijder een deel of scan opnieuw.'
           : j.fout === 'mail' ? 'Bon is opgeslagen, maar mailen naar Basecone lukte niet. Probeer het zo opnieuw.'
           : 'Versturen lukte niet. Probeer het opnieuw.');
         return;
       }
       d.status = 'verstuurd'; d.sent = Date.now(); await IDB.put(d);
-      toast('Opgeslagen en verstuurd naar Basecone'); cur = null; tab = 'v'; go('vDocs'); renderList(); return;
+      if (f.bron === 'eigen') {
+        // voorgeschoten: nu het bonnummer voor de Tikkie laten zien
+        $('sendSub').textContent = 'Verstuurd naar Basecone'; $('sendHead').textContent = 'Stuur nu je Tikkie';
+        $('sendTxt').textContent = 'Zet dit bonnummer in de omschrijving van de Tikkie:';
+        $('sendAddr').textContent = d.nr; $('copyAddr').textContent = 'Kopieer bonnummer'; $('copyAddr').hidden = false;
+        $('sendSheet').hidden = false; return;
+      }
+      toast(`${d.nr} opgeslagen en verstuurd naar Basecone`); cur = null; tab = 'v'; go('vDocs'); renderList(); return;
     }
     await saveFile(blob, name);
     d.status = 'klaar'; d.sent = Date.now(); await IDB.put(d);
@@ -1425,7 +1451,7 @@ $('dSend').onclick = async () => {
   } catch (e) { if (!(e && e.name === 'AbortError')) toast('Versturen lukte niet. Probeer het opnieuw.'); }
   finally { btn.disabled = false; }
 };
-$('copyAddr').onclick = async () => { try { await navigator.clipboard.writeText(S.basecone); toast('Adres gekopieerd'); } catch (e) { toast('Kopiëren lukte niet'); } };
+$('copyAddr').onclick = async () => { const t = $('sendAddr').textContent; try { await navigator.clipboard.writeText(t); toast(t === S.basecone ? 'Adres gekopieerd' : 'Bonnummer gekopieerd'); } catch (e) { toast('Kopiëren lukte niet'); } };
 $('sendDone').onclick = () => { $('sendSheet').hidden = true; cur = null; tab = 'v'; go('vDocs'); renderList(); };
 
 const PROMPT_BUILD = `Bouw een module "Bonnetjes / declaraties" in deze HR-app, op basis van bonnetjesscanner.html (werkend prototype: neem detectie, filters, schermen, opmaak en PDF-opbouw daaruit over). De vormgeving volgt de Basecone-app: witte achtergrond, blauw accent, tabs "Concepten / Verstuurde items", lijst met BON-label, bedrag rechts en statusbadge, blauwe +-knop met keuzevel Camera / Galerij / PDF, onderbalk Documenten / Instellingen. Elk scherm past zonder scrollen op een telefoon; alleen lijsten scrollen.
