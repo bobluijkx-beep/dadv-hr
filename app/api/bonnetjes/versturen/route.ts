@@ -31,6 +31,7 @@ const SOORT = {
   eigen: "Voorgeschoten (Tikkie)",
   kas: "Betaald uit kas",
   onbetaald: "Factuur, nog te betalen",
+  zakelijk: "Betaald met praktijkpas",
 } as const;
 
 async function mailNaarBasecone(to: string, fileName: string, pdf: Buffer, g: Verstuur, admin: string) {
@@ -120,6 +121,8 @@ export async function POST(request: Request) {
   const parsed = verstuurSchema.safeParse(raw);
   if (!parsed.success) return json(400, { fout: "gegevens" });
   const g = parsed.data;
+  // praktijkpas: alleen de admin heeft er een
+  if (g.bron === "zakelijk" && profile.role !== "admin") return json(403, { fout: "praktijkpas" });
 
   const supabase = await createClient();
   const [settings, medewerkers] = await Promise.all([

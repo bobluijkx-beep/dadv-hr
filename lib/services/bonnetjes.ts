@@ -115,7 +115,7 @@ export const verstuurSchema = z
   .object({
     bonnummer: z.string().regex(/^B-\d{4}-\d{4,6}$/),
     mw: optioneleTekst(200),
-    bron: z.enum(["eigen", "kas", "onbetaald"]),
+    bron: z.enum(["eigen", "kas", "onbetaald", "zakelijk"]),
     bron_formaat: z.enum(["scan", "pdf"]).catch("scan"),
     datum: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).catch(""),
     bedrag: z.number().positive().max(999999.99).nullable().catch(null),
@@ -126,7 +126,7 @@ export const verstuurSchema = z
     bonnr: optioneleTekst(60),
   })
   .refine((v) => v.bron !== "eigen" || (v.bedrag !== null && v.omschrijving !== ""), { path: ["bedrag"] })
-  .refine((v) => v.bron !== "kas" || v.animana !== "", { path: ["animana"] });
+  .refine((v) => v.bron !== "kas" || (v.animana !== "" && !/^P-\d{4}-$/i.test(v.animana)), { path: ["animana"] });
 
 export type Verstuur = z.infer<typeof verstuurSchema>;
 
@@ -134,7 +134,7 @@ export const PAID_FROM_LABEL = {
   eigen: "Voorgeschoten (Tikkie)",
   kas: "Kas praktijk",
   onbetaald: "Nog niet betaald",
-  zakelijk: "Zakelijke pas",
+  zakelijk: "Praktijkpas",
 } as const;
 export const PAYMENT_METHOD_LABEL = { pin: "Pin", contant: "Contant", creditcard: "Creditcard", anders: "Anders" } as const;
 

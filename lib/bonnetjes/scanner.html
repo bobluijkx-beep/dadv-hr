@@ -51,7 +51,7 @@ button{cursor:pointer}
 .bnav svg{width:26px;height:26px}
 </style>
 <section class="view" id="vDocs">
-  <div class="top"><span></span><h1 id="adminName">Dierenarts aan de Vliet</h1><button class="ib" id="meBtn" type="button" aria-label="Instellingen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3" width="14" height="18"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M10 21v-4h4v4"/></svg></button></div>
+  <div class="top"><span></span><h1 id="adminName">Dierenarts aan de Vliet</h1><button class="ib" id="meBtn" type="button" aria-label="Menu: hulp en uitloggen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3" width="14" height="18"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M10 21v-4h4v4"/></svg></button></div>
   <div class="tabs" role="tablist"><button type="button" role="tab" id="tabC" aria-selected="true">Concepten</button><button type="button" role="tab" id="tabV" aria-selected="false">Verstuurde items</button></div>
   <div class="list" id="list"></div>
   <button class="fab" id="fab" type="button" aria-label="Nieuwe bon"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="M12 4v16M4 12h16"/></svg></button>
@@ -65,6 +65,10 @@ button{cursor:pointer}
 .row span{color:var(--mut);font-size:15px;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row::after{content:"›";color:var(--mut);font-size:22px}
 .row:disabled{color:inherit}.row:disabled::after{content:""}
+a.row{color:inherit;text-decoration:none}
+#menuSheet .rows{padding:0;flex:none}
+#menuSheet form{margin:0;display:block}
+#menuSheet form .row{font:inherit;color:var(--red)}
 .pane{flex:1;overflow-y:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:12px}
 .pane p{margin:0;color:var(--mut);font-size:15px}
 .ed{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
@@ -177,23 +181,39 @@ form input,form select{min-height:44px;padding:0 10px;border:1.5px solid var(--l
 form .auto{border-color:#f0c64a;background:light-dark(#fffbea,#2a2410)}
 form .miss{border-color:var(--red)}
 .pay{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:500}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.seg button{min-height:56px;padding:6px 4px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);font-size:15px;font-weight:600;color:var(--ink);display:grid;align-content:center;gap:1px;line-height:1.15}
-.seg button small{font-size:12px;font-weight:400;color:var(--mut)}
-.seg button[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
-.seg button[aria-pressed=true] small{color:#dce9f8}
-.seg.miss button{border-color:var(--red)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+/* elke betaalwijze een eigen kleur, ook voor selectie; gekozen = vol gekleurd */
+.seg button{--c:var(--blue);min-height:58px;padding:6px 3px;border:2px solid var(--c);border-radius:6px;background:color-mix(in srgb,var(--c) 13%,var(--bg));font-size:14px;font-weight:700;color:color-mix(in srgb,var(--c) 75%,var(--ink));display:grid;align-content:center;gap:1px;line-height:1.15;hyphens:auto}
+.seg button[hidden]{display:none}
+.seg:has(> button[data-bron=zakelijk]:not([hidden])){grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.seg:has(> button[data-bron=zakelijk]:not([hidden])) button{min-height:50px}
+.seg button small{font-size:12px;font-weight:500;color:inherit;opacity:.85}
+.seg button[data-bron=eigen]{--c:#d4561e}
+.seg button[data-bron=kas]{--c:#2e8b45}
+.seg button[data-bron=onbetaald]{--c:#7a4fc4}
+.seg button[data-bron=zakelijk]{--c:#1f6fb8}
+.seg button[aria-pressed=true]{background:var(--c);color:#fff;box-shadow:0 2px 6px color-mix(in srgb,var(--c) 45%,transparent)}
+.seg button[aria-pressed=true] small{opacity:.95}
+.seg.miss{outline:2px solid var(--red);outline-offset:3px;border-radius:6px}
+.viewer{position:fixed;inset:0;z-index:30;background:#111;display:flex;flex-direction:column}
+.viewer .top{background:#000;color:#fff}
+.viewer .top h1{color:#fff}
+.vscroll{flex:1;overflow:auto;padding:8px;display:grid;gap:8px;align-content:start;justify-items:center;touch-action:pan-x pan-y pinch-zoom}
+.vscroll img{width:100%;max-width:900px;height:auto;background:#fff}
+.vscroll.zoom img{width:250%;max-width:none}
+.th .thx{position:absolute;right:0;top:0;background:#000a;color:#fff;font-size:12px;width:22px;height:22px;display:grid;place-items:center;border:0;padding:0}
+.th .thv{border:0;padding:0;width:100%;height:100%;background:none}
 .note{margin:4px 0 0;font-size:14px;color:var(--mut)}
 .foot{flex:none;display:grid;grid-template-columns:1fr 1.4fr;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 </style>
 <section class="view" id="vDoc" hidden>
   <div class="top"><button class="ib" type="button" id="dBack" aria-label="Terug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="dTitle">Bon</h1><button class="ib" type="button" id="dDel" aria-label="Verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>
-  <div class="idrow"><b id="bonId">–</b><small id="bonIdTxt">Bonnummer: zet dit in de omschrijving van de Tikkie</small><button class="btn" type="button" id="copyId" style="min-height:40px;padding:0 12px">Kopieer</button></div>
+  <div class="idrow"><b id="bonId">–</b><small id="bonIdTxt">Bonnummer: zet dit in de omschrijving van het Tikkie</small><button class="btn" type="button" id="copyId" style="min-height:40px;padding:0 12px">Kopieer</button></div>
   <div class="thumbs" id="thumbs"></div>
   <div id="ocr"></div>
   <form id="meta" autocomplete="off" novalidate>
     <div class="full pay" role="group" aria-labelledby="payQ"><span id="payQ">Hoe is dit betaald?</span>
-      <div class="seg" id="paySeg"><button type="button" data-bron="eigen">Voorgeschoten<small>terug via Tikkie</small></button><button type="button" data-bron="kas">Kas praktijk<small>boekingsnr. nodig</small></button><button type="button" data-bron="onbetaald">Nog niet betaald<small>factuur</small></button></div>
+      <div class="seg" id="paySeg"><button type="button" data-bron="eigen">Voorgeschoten<small>terug via Tikkie</small></button><button type="button" data-bron="kas">Kas praktijk<small>boekingsnr. nodig</small></button><button type="button" data-bron="onbetaald">Nog niet betaald<small>factuur</small></button><button type="button" data-bron="zakelijk" hidden>Praktijkpas<small>al betaald</small></button></div>
     </div>
     <input type="hidden" id="bron">
     <label id="mwL" class="full">Medewerker<select id="mw"></select></label>
@@ -241,6 +261,20 @@ form .miss{border-color:var(--red)}
       <div style="display:flex;gap:10px"><button class="btn" type="button" id="copyAddr">Kopieer adres</button><button class="btn pri" type="button" id="sendDone" style="flex:1">Klaar</button></div>
     </div>
   </div>
+</div>
+<div class="shade" id="menuSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Menu">
+    <div class="hd"><small>Ingelogd als</small><div id="menuWho">–</div></div>
+    <div class="rows">
+      <button class="row" type="button" id="menuHelp"><b>Hulp en tips</b><span></span></button>
+      <a class="row" id="menuPortal" hidden href="/"><b>Terug naar HR-portal</b><span></span></a>
+      <form id="menuLogout" method="post" hidden><button class="row" type="submit" style="width:100%"><b>Uitloggen</b><span></span></button></form>
+    </div>
+  </div>
+</div>
+<div class="viewer" id="viewer" hidden role="dialog" aria-label="Document bekijken">
+  <div class="top"><button class="ib" type="button" id="vClose" aria-label="Sluiten"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5L5 19"/></svg></button><h1 id="vTitle">Document</h1><button class="ib" type="button" id="vZoom" aria-label="In- of uitzoomen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg></button></div>
+  <div class="vscroll" id="vScroll"></div>
 </div>
 <div id="toast" hidden role="status"></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -688,12 +722,20 @@ const VIEWS = ['vDocs','vSet','vSub','vCam','vCrop','vEdit','vDoc'];
 function go(v) { for (const id of VIEWS) $(id).hidden = id !== v; $('bnav').hidden = !(v === 'vDocs' || v === 'vSet'); $('navDocs').toggleAttribute('aria-current', v === 'vDocs'); $('navSet').toggleAttribute('aria-current', v === 'vSet'); if (v === 'vDocs') $('navDocs').setAttribute('aria-current','page'); if (v === 'vSet') $('navSet').setAttribute('aria-current','page'); }
 $('navDocs').onclick = () => { go('vDocs'); renderList(); };
 $('navSet').onclick = () => go('vSet');
-$('meBtn').onclick = () => go('vSet');
+// Gebouwtje rechtsboven: menu met hulp, terug naar het portal en uitloggen
+$('meBtn').onclick = () => {
+  $('menuWho').textContent = (PORTAL ? CFG.medewerker : me()) || S.admin;
+  $('menuPortal').hidden = !(PORTAL && CFG.portalUrl); if (CFG.portalUrl) $('menuPortal').href = CFG.portalUrl;
+  $('menuLogout').hidden = !(PORTAL && CFG.logoutUrl); if (CFG.logoutUrl) $('menuLogout').action = CFG.logoutUrl;
+  $('menuSheet').hidden = false;
+};
+$('menuSheet').onclick = e => { if (e.target === $('menuSheet')) $('menuSheet').hidden = true; };
+$('menuHelp').onclick = () => { $('menuSheet').hidden = true; go('vSet'); openSub('help'); };
 $('tabC').onclick = () => { tab = 'c'; renderList(); };
 $('tabV').onclick = () => { tab = 'v'; renderList(); };
 
 const STATUS = { concept: ['Concept', '#9aa1a8'], klaar: ['PDF klaar', 'var(--amber)'], verstuurd: ['Verstuurd', 'var(--green)'] };
-const BRONK = { eigen: 'TIKKIE', kas: 'KAS', onbetaald: 'TE BETALEN', zakelijk: 'ZAKELIJK' };
+const BRONK = { eigen: 'TIKKIE', kas: 'KAS', onbetaald: 'TE BETALEN', zakelijk: 'PRAKTIJKPAS' };
 function docTitle(d) { const f = d.f || {}; return (f.oms === '__anders' ? f.omsAnders : f.oms) || f.winkel || ('Bon ' + nlDate(d.created)); }
 function renderList() {
   $('tabC').setAttribute('aria-selected', tab === 'c'); $('tabV').setAttribute('aria-selected', tab === 'v');
@@ -760,7 +802,7 @@ function openSub(k) {
     $('cpPrompt').onclick = async () => { try { await navigator.clipboard.writeText(PROMPT_BUILD); toast('Gekopieerd'); } catch (e) { toast('Kopiëren lukte niet'); } };
   } else if (k === 'help') {
     $('subTitle').textContent = 'Tips';
-    P.innerHTML = `<p>• Leg de bon plat op een donkere, egale ondergrond.</p><p>• Telefoon recht boven de bon; zet bij schaduw het lampje aan (bliksemknop).</p><p>• Lange bon? Tik in de camera op ‘Lange bon’, begin bovenaan en schuif steeds een half scherm omlaag; elk stuk wordt vanzelf vastgelegd en bij ‘Klaar’ aan elkaar gezet.</p><p>• Klopt een hoek niet, sleep hem zelf; het vergrootglas helpt.</p><p>• Betaald uit de kas? Voer de inkoopbon eerst in Animana in en neem het factuurnummer over.</p>`;
+    P.innerHTML = `<p>• Leg de bon plat op een donkere, egale ondergrond.</p><p>• Telefoon recht boven de bon; zet bij schaduw het lampje aan (bliksemknop).</p><p>• Lange bon? Tik in de camera op ‘Lange bon’, begin bovenaan en schuif steeds een half scherm omlaag; elk stuk wordt vanzelf vastgelegd en bij ‘Klaar’ aan elkaar gezet.</p><p>• Klopt een hoek niet, sleep hem zelf; het vergrootglas helpt.</p><p>• Tik op een miniatuur om de hele scan groot te bekijken; met het kruisje verwijder je een deel.</p><p>• Voorgeschoten? Na versturen krijg je het bonnummer; zet dat in de omschrijving van het Tikkie.</p><p>• Betaald uit de kas? Voer de inkoopbon eerst in Animana in en neem het boekingsnummer (P-${new Date().getFullYear()}-…) over.</p><p>• Factuur die nog betaald moet worden? Kies ‘Nog niet betaald’: er zijn geen extra gegevens nodig.</p>`;
   }
   go('vSub');
 }
@@ -1135,7 +1177,14 @@ const PAY_NOTE = {
   eigen: PORTAL ? 'Na versturen krijg je het bonnummer voor in de omschrijving van je Tikkie.' : 'Zet het bonnummer hierboven in de omschrijving van je Tikkie.',
   kas: 'Neem het boekingsnummer over uit Animana.',
   onbetaald: 'Geen gegevens nodig: Basecone leest de factuur en hij wordt later via Twinfield betaald.',
+  zakelijk: 'Geen gegevens nodig: al betaald met de praktijkpas, er wordt niets terugbetaald.',
 };
+// Praktijkpas alleen voor de admin (medewerkers hebben geen praktijkpas)
+const MAG_PRAKTIJKPAS = PORTAL && CFG.rol === 'admin';
+$('paySeg').querySelector('[data-bron="zakelijk"]').hidden = !MAG_PRAKTIJKPAS;
+// Boekingsnummer kas: Animana-vorm P-<jaar>-<nummer>
+const animanaPrefix = () => `P-${new Date().getFullYear()}-`;
+const animanaLeeg = v => !v.trim() || /^P-\d{4}-$/i.test(v.trim());
 function soloMw() { return PORTAL && !!CFG.medewerker && S.medewerkers.length <= 1; }
 function syncForm() {
   const b = $('bron').value, anders = $('oms').value === '__anders', open = b === 'eigen' || b === 'kas';
@@ -1150,7 +1199,14 @@ function syncForm() {
 $('paySeg').addEventListener('click', e => {
   const btn = e.target.closest('button'); if (!btn) return;
   $('bron').value = btn.dataset.bron; $('paySeg').classList.remove('miss');
+  // alleen een voorgezet "P-2026-" hoort niet bij een andere keuze
+  if (btn.dataset.bron !== 'kas' && animanaLeeg($('animana').value)) $('animana').value = '';
   $('bron').dispatchEvent(new Event('input')); $('bron').dispatchEvent(new Event('change'));
+  if (btn.dataset.bron === 'kas') {
+    const a = $('animana');
+    if (!a.value.trim()) { a.value = animanaPrefix(); a.dispatchEvent(new Event('input', { bubbles: true })); }
+    a.focus(); const n = a.value.length; a.setSelectionRange(n, n);
+  }
 });
 function openDoc(d, keepEdits) {
   cur = d; addTo = null;
@@ -1158,12 +1214,13 @@ function openDoc(d, keepEdits) {
   $('dTitle').textContent = d.status === 'concept' ? 'Concept' : (STATUS[d.status] || STATUS.concept)[0];
   const nr = bonNr(d);
   $('bonId').textContent = nr || '–'; $('copyId').hidden = !nr;
-  $('bonIdTxt').textContent = nr ? 'Bonnummer: zet dit in de omschrijving van de Tikkie'
+  $('bonIdTxt').textContent = nr ? 'Bonnummer: zet dit in de omschrijving van het Tikkie'
     : 'Je krijgt het bonnummer bij versturen; zet het daarna in de omschrijving van je Tikkie.';
   $('animana').placeholder = `P-${new Date().getFullYear()}-XXXX`;
   fillSelects(d);
   for (const id of FIELDS) { $(id).value = d.f[id] || ''; $(id).classList.toggle('auto', (d.auto || []).includes(id)); $(id).classList.remove('miss'); }
-  if (!['eigen', 'kas', 'onbetaald'].includes($('bron').value)) $('bron').value = '';
+  // bekende keuze behouden, ook als deze gebruiker hem zelf niet kan kiezen
+  if (!['eigen', 'kas', 'onbetaald', 'zakelijk'].includes($('bron').value)) $('bron').value = '';
   if (!$('mw').value && soloMw()) $('mw').value = CFG.medewerker;
   $('paySeg').classList.remove('miss');
   syncForm(); renderThumbs();
@@ -1172,16 +1229,42 @@ function openDoc(d, keepEdits) {
   ocrShow(d.ocr || '');
   go('vDoc');
 }
+// Miniaturen: tik = groot bekijken, kruisje = deel verwijderen (twee keer tikken)
 function renderThumbs() {
-  $('thumbs').innerHTML = cur.thumbs.map((t, i) => `<button class="th" type="button" data-i="${i}" aria-label="Deel ${i + 1} verwijderen"><img src="${t}" alt=""><i>✕</i></button>`).join('') + '<button class="th plus" type="button" id="addPart" aria-label="Deel toevoegen">+</button>';
+  $('thumbs').innerHTML = cur.thumbs.map((t, i) => `<div class="th"><button class="thv" type="button" data-v="${i}" aria-label="Deel ${i + 1} bekijken"><img src="${t}" alt=""></button><button class="thx" type="button" data-x="${i}" aria-label="Deel ${i + 1} verwijderen">✕</button></div>`).join('') + '<button class="th plus" type="button" id="addPart" aria-label="Deel toevoegen">+</button>';
 }
 $('thumbs').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || !cur) return;
   if (b.id === 'addPart') { collect(); await IDB.put(cur); openSheet(cur); return; }
-  const i = +b.dataset.i;
-  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; toast('Tik nogmaals om dit deel te verwijderen'); setTimeout(() => b.dataset.sure = '', 2500); return; }
+  if (b.dataset.v != null) { openViewer(cur, +b.dataset.v); return; }
+  const i = +b.dataset.x;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; toast('Tik nogmaals op het kruisje om dit deel te verwijderen'); setTimeout(() => b.dataset.sure = '', 2500); return; }
   cur.pages.splice(i, 1); cur.thumbs.splice(i, 1); cur.orig = null; await IDB.put(cur); renderThumbs();
 });
+// Viewer: alle delen onder elkaar op volle breedte; vergrootglas of dubbeltik = 250%
+let viewUrls = [];
+function closeViewer() { $('viewer').hidden = true; $('vScroll').innerHTML = ''; viewUrls.forEach(u => URL.revokeObjectURL(u)); viewUrls = []; }
+function openViewer(d, start = 0) {
+  closeViewer();
+  viewUrls = d.pages.map(p => URL.createObjectURL(p));
+  const n = viewUrls.length;
+  $('vTitle').textContent = n > 1 ? `${n} delen` : (bonNr(d) || 'Scan');
+  $('vScroll').classList.remove('zoom');
+  $('vScroll').innerHTML = viewUrls.map((u, i) => `<img src="${u}" alt="Deel ${i + 1}" data-i="${i}">`).join('');
+  $('viewer').hidden = false;
+  const img = $('vScroll').children[start];
+  if (img) img.addEventListener('load', () => img.scrollIntoView({ block: 'start' }), { once: true });
+}
+$('vClose').onclick = closeViewer;
+$('vZoom').onclick = () => $('vScroll').classList.toggle('zoom');
+$('vScroll').addEventListener('dblclick', e => {
+  const img = e.target.closest('img'); if (!img) return;
+  const s = $('vScroll'), fx = e.offsetX / img.clientWidth, fy = e.offsetY / img.clientHeight;
+  s.classList.toggle('zoom');
+  s.scrollLeft = img.offsetLeft + fx * img.clientWidth - s.clientWidth / 2;
+  s.scrollTop = img.offsetTop + fy * img.clientHeight - s.clientHeight / 2;
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('viewer').hidden) closeViewer(); });
 function collect() { if (!cur) return; for (const id of FIELDS) cur.f[id] = $(id).value; }
 for (const id of FIELDS) {
   $(id).addEventListener('input', () => { edited.add(id); $(id).classList.remove('auto', 'miss'); if (cur) cur.auto = (cur.auto || []).filter(x => x !== id); syncForm(); });
@@ -1290,15 +1373,15 @@ function applyOcr(d, r) {
 
 // ---------- PDF en versturen ----------
 const BW = { pin: 'Pin', contant: 'Contant', creditcard: 'Creditcard', anders: 'Anders' };
-const BRON = { eigen: 'Voorgeschoten (terugbetalen via Tikkie)', kas: 'Kas van de praktijk', onbetaald: 'Nog niet betaald (via Twinfield)', zakelijk: 'Zakelijke pas' };
+const BRON = { eigen: 'Voorgeschoten (terugbetalen via Tikkie)', kas: 'Kas van de praktijk', onbetaald: 'Nog niet betaald (via Twinfield)', zakelijk: 'Betaald met praktijkpas' };
 function validate() {
   const b = $('bron').value, need = [];
   if (!b) { $('paySeg').classList.add('miss'); $('paySeg').scrollIntoView({ block: 'nearest' }); toast('Kies hoe dit betaald is.'); return false; }
   if (!$('mwL').hidden) need.push('mw');
   if (b === 'eigen') { need.push('bedrag', 'oms'); if ($('oms').value === '__anders') need.push('omsAnders'); }
   if (b === 'kas') need.push('animana');
-  const badAmt = b !== 'onbetaald' && $('bedrag').value.trim() && parseEur($('bedrag').value) == null;
-  const miss = need.filter(id => !$(id).value.trim() || (id === 'bedrag' && parseEur($(id).value) == null));
+  const badAmt = (b === 'eigen' || b === 'kas') && $('bedrag').value.trim() && parseEur($('bedrag').value) == null;
+  const miss = need.filter(id => !$(id).value.trim() || (id === 'bedrag' && parseEur($(id).value) == null) || (id === 'animana' && animanaLeeg($(id).value)));
   if (badAmt && !miss.includes('bedrag')) miss.push('bedrag');
   for (const id of FIELDS) $(id).classList.toggle('miss', miss.includes(id));
   if (miss.length) { $(miss[0]).focus(); toast('Vul de rood gemarkeerde velden in.'); return false; }
@@ -1406,7 +1489,7 @@ $('dSend').onclick = async () => {
       if (!r.ok || !j.bonnummer) { toast(r.status === 401 ? 'Je bent uitgelogd. Log opnieuw in op het HR-portal.' : 'Er kon geen bonnummer worden aangemaakt. Probeer het opnieuw.'); return; }
       d.nr = j.bonnummer; await IDB.put(d);
       $('bonId').textContent = d.nr; $('copyId').hidden = false;
-      $('bonIdTxt').textContent = 'Bonnummer: zet dit in de omschrijving van de Tikkie';
+      $('bonIdTxt').textContent = 'Bonnummer: zet dit in de omschrijving van het Tikkie';
     }
     let blob = await buildPdf(d), origineel = !!d.orig; const name = fileName(d);
     if (CFG.sendUrl) {
@@ -1426,7 +1509,8 @@ $('dSend').onclick = async () => {
           : j.fout === 'geen_basecone' ? 'Het Basecone e-mailadres is nog niet ingesteld (Instellingen).'
           : j.fout === 'medewerker' ? 'Je kunt alleen bonnen voor jezelf indienen.'
           : j.fout === 'bonnummer_bestaat' ? 'Dit bonnummer bestaat al voor een andere medewerker.'
-          : j.fout === 'nummer' ? 'Het bonnummer is niet bekend. Probeer het opnieuw.'
+          : j.fout === 'praktijkpas' ? 'Alleen de admin kan betalingen met de praktijkpas indienen.'
+          : j.fout === 'nummer' ?'Het bonnummer is niet bekend. Probeer het opnieuw.'
           : j.fout === 'te_groot' ? 'De PDF is te groot. Verwijder een deel of scan opnieuw.'
           : j.fout === 'mail' ? 'Bon is opgeslagen, maar mailen naar Basecone lukte niet. Probeer het zo opnieuw.'
           : 'Versturen lukte niet. Probeer het opnieuw.');
@@ -1436,7 +1520,7 @@ $('dSend').onclick = async () => {
       if (f.bron === 'eigen') {
         // voorgeschoten: nu het bonnummer voor de Tikkie laten zien
         $('sendSub').textContent = 'Verstuurd naar Basecone'; $('sendHead').textContent = 'Stuur nu je Tikkie';
-        $('sendTxt').textContent = 'Zet dit bonnummer in de omschrijving van de Tikkie:';
+        $('sendTxt').textContent = 'Zet dit bonnummer in de omschrijving van het Tikkie:';
         $('sendAddr').textContent = d.nr; $('copyAddr').textContent = 'Kopieer bonnummer'; $('copyAddr').hidden = false;
         $('sendSheet').hidden = false; return;
       }
@@ -1467,7 +1551,7 @@ const PROMPT_BUILD = `Bouw een module "Bonnetjes / declaraties" in deze HR-app, 
 - Alleen lege of nog automatisch ingevulde velden invullen; automatisch gelezen velden geel tot ze zijn aangepast.
 
 3. Bonnummer
-- Oplopend nummer uit de database (sequence per jaar), vorm B26-00042, groot getoond met kopieerknop, voor in de omschrijving van de Tikkie (koppeling in Basecone/Twinfield).
+- Oplopend nummer uit de database (sequence per jaar), vorm B26-00042, groot getoond met kopieerknop, voor in de omschrijving van het Tikkie (koppeling in Basecone/Twinfield).
 
 4. Velden
 - Medewerker (keuzelijst, standaard de ingelogde gebruiker), datum, totaalbedrag, betaalwijze, omschrijving (keuzelijst + "Anders…" met vrij veld), betaald uit (eigen geld/Tikkie, kas van de praktijk, zakelijke pas), Animana factuurnummer verplicht bij kas, winkel, nummer op de bon.

@@ -46,10 +46,12 @@ export async function GET(request: NextRequest) {
     settingsUrl: "/api/bonnetjes/instellingen",
     sendUrl: "/api/bonnetjes/versturen",
     nummerUrl: "/api/bonnetjes/nummer",
+    logoutUrl: "/uitloggen",
     settings,
     medewerker,
     medewerkers,
     kanBeheren: canManageBonnetjes(profile),
+    rol: profile.role,
   };
   const inject = `<script>window.SCAN_CONFIG = ${scriptJson(config)};</script>\n`;
   const page = html.replace("</head>", `${inject}</head>`);
